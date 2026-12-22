@@ -3,12 +3,24 @@ $ErrorActionPreference = "Stop"
 New-Item -ItemType Directory -Force videos | Out-Null
 $exe = (Resolve-Path Recoon-windows-x64.exe).Path
 
+# Ends a program that hangs, after a picture of the screen, which often shows why.
+function Fail($p, $name) {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+    $i.Save("$pwd/videos/$name-stuck.png")
+    $p.Kill()
+    Get-Content "videos/$name.txt", "videos/$name.err" | Write-Host
+    throw "$name did not end"
+}
+
 function Record($name, $seconds, $more) {
     $arguments = "--selftest $seconds videos/$name.mp4 $more"
     Write-Host "== $name $more"
-    $p = Start-Process $exe $arguments -PassThru -RedirectStandardOutput "videos/$name.txt"
-    if (!$p.WaitForExit(60000)) { $p.Kill(); throw "$name did not end" }
-    Get-Content "videos/$name.txt" | Write-Host
+    $p = Start-Process $exe $arguments -PassThru -RedirectStandardOutput "videos/$name.txt" -RedirectStandardError "videos/$name.err"
+    if (!$p.WaitForExit(45000)) { Fail $p $name }
+    Get-Content "videos/$name.txt", "videos/$name.err" | Write-Host
     if ($p.ExitCode) { throw "$name ended with $($p.ExitCode)" }
 }
 
@@ -26,9 +38,9 @@ Record camera 8 "--test-camera --beep"
 
 # Asked to close while it records, Recoon saves first.
 Write-Host "== close"
-$p = Start-Process $exe "--selftest 60 videos/close.mp4 --test-camera" -PassThru -RedirectStandardOutput videos/close.txt
+$p = Start-Process $exe "--selftest 60 videos/close.mp4 --test-camera" -PassThru -RedirectStandardOutput videos/close.txt -RedirectStandardError videos/close.err
 Start-Sleep 9
 taskkill /pid $p.Id
-if (!$p.WaitForExit(20000)) { $p.Kill(); throw "close did not end" }
+if (!$p.WaitForExit(20000)) { Fail $p "close" }
 Get-Content videos/close.txt | Write-Host
 if ($p.ExitCode) { throw "close ended with $($p.ExitCode)" }

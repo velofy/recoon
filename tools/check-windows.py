@@ -118,6 +118,19 @@ def sync(v):
           "the picture comes after its sound by " + ", ".join(f"{p:.0f}" for p in pairs) + " ms")
 
 
+def played(v):
+    """Beeps that another program played, with silence between them, where the device was idle."""
+    sound = array.array("h", run("ffmpeg", "-v", "error", "-i", v.path, "-ac", "1", "-ar", "48000", "-f", "s16le", "-"))
+    loud = [max(map(abs, sound[i:i + 48])) > 1000 for i in range(0, len(sound) - 48, 48)]
+    heard = [t for t in onsets(loud, 0.001) if not any(loud[max(0, int(t * 1000) - 100):int(t * 1000)])]
+    began = [float(t) for t in re.search(r"beeps (.*)", v.log)[1].split()]
+    print("        began at", began, "heard at", [round(t, 3) for t in heard], "loudest", max(map(abs, sound)))
+    check(len(heard) == len(began), f"{len(heard)} of {len(began)} beeps are in the video")
+    if len(heard) == len(began):
+        late = [((h - heard[0]) - (b - began[0])) * 1000 for h, b in zip(heard, began)]
+        check(all(abs(x) < 60 for x in late), "the time between them is right within " + ", ".join(f"{x:.0f}" for x in late[1:]) + " ms")
+
+
 RED = (255, 59, 48)
 
 plain = Video("plain")
@@ -149,6 +162,12 @@ print(f"        {camera.frames / camera.length:.1f} frames a second, {camera.dro
 
 close = Video("close")
 close.basics()
+
+for name in ("computer", "microphone", "both"):
+    if os.path.exists(os.path.join(folder, name + ".txt")):
+        v = Video(name)
+        v.basics(9)
+        played(v)
 
 if failures:
     sys.exit(f"{len(failures)} wrong")

@@ -57,14 +57,30 @@ jobs:
         if: always()
         with: { name: videos-windows, path: videos }
 
+  # These machines have no sound card, so this one gets a virtual cable: what is played goes to
+  # the speakers and comes back as a microphone.
+  sound:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: windows }
+      - uses: LABSN/sound-ci-helpers@8d23f568d34e481a2ce2bc94445795476d29b53a
+      - run: tools/sound-windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: videos-windows-sound, path: videos }
+
   check:
-    needs: record
+    needs: [record, sound]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: videos-windows, path: videos }
+        with: { pattern: "videos-windows*", merge-multiple: true, path: videos }
       - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg > /dev/null
       - run: python3 tools/check-windows.py videos
       - uses: actions/upload-artifact@v4

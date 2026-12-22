@@ -23,7 +23,8 @@ function Press($letter) {
 }
 
 # Every window, drawn by the app itself at 100% and 200%.
-$p = Start-Process $exe "--pictures shots" -PassThru -Wait -RedirectStandardOutput shots/log.txt
+$p = Start-Process $exe "--pictures shots" -PassThru -RedirectStandardOutput shots/log.txt
+if (!$p.WaitForExit(20000)) { Shoot "stuck"; $p.Kill(); throw "the pictures did not end" }
 Get-Content shots/log.txt | Write-Host
 if ($p.ExitCode) { throw "the pictures failed" }
 foreach ($f in Get-ChildItem shots/*.bmp) {

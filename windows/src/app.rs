@@ -1290,7 +1290,10 @@ pub fn run(test: Option<Test>) -> Result<()> {
             windows,
             theme: Theme::new(false, 0),
             logo: None,
-            settings: if test.is_some() { Settings::default() } else { Settings::load() },
+            settings: match &test {
+                Some(t) => Settings { computer_sound: !t.no_computer_sound, microphone_on: !t.no_microphone, ..Settings::default() },
+                None => Settings::load(),
+            },
             phase: Phase::Idle,
             displays: Vec::new(),
             chosen: None,

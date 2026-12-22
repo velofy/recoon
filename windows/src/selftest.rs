@@ -20,6 +20,9 @@ pub struct Test {
     pub pause: bool,
     pub feed: Option<Feed>,
     pub beep: bool,
+    /// Record without the computer's sound, or without the microphone.
+    pub no_computer_sound: bool,
+    pub no_microphone: bool,
     /// Leaves the app's own windows in the video, to prove that they were there to be left out.
     pub show_all: bool,
     pub dark: Option<bool>,
@@ -52,12 +55,16 @@ impl Test {
             return None;
         }
         let (Some(seconds), Some(output)) = (after("--selftest", 1).and_then(|s| s.parse::<f64>().ok()), after("--selftest", 2)) else {
-            return Some(Err("usage: Recoon.exe --selftest <seconds> <out.mp4> [--pause] [--test-camera] [--camera-file <video>] [--beep] [--show-all]".into()));
+            return Some(Err("usage: Recoon.exe --selftest <seconds> <out.mp4> [--pause] [--test-camera] [--camera-file <video>] \
+                             [--beep] [--no-computer-sound] [--no-microphone] [--show-all]".into()));
         };
         let feed = after("--camera-file", 1).map(|f| Feed::File(f.into())).or(has("--test-camera").then_some(Feed::Pattern));
         // Recoon works in its own folder, so a short name has to become a full one here.
         let output = std::path::absolute(output).unwrap_or_else(|_| output.into());
-        Some(Ok(Test { seconds, output, pause: has("--pause"), beep: has("--beep"), show_all: has("--show-all"), feed, ..Default::default() }))
+        Some(Ok(Test {
+            seconds, output, feed, pause: has("--pause"), beep: has("--beep"), show_all: has("--show-all"),
+            no_computer_sound: has("--no-computer-sound"), no_microphone: has("--no-microphone"), ..Default::default()
+        }))
     }
 
     pub fn failed(&self, why: &str) {
