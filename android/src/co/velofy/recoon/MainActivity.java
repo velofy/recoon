@@ -165,7 +165,7 @@ public final class MainActivity extends Activity {
             phase == RecordService.Phase.PAUSED ? R.drawable.dot_grey : R.drawable.dot_red, 0, 0, 0);
         showTime();
 
-        boolean counting = phase == RecordService.Phase.COUNTDOWN && !mayAppearOnTop();
+        boolean counting = phase == RecordService.Phase.COUNTDOWN && RecordService.count > 0 && !mayAppearOnTop();
         View count = findViewById(R.id.counting);
         count.setVisibility(counting ? View.VISIBLE : View.GONE);
         if (counting) {

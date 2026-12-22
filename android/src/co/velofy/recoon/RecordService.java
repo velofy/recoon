@@ -200,8 +200,9 @@ public final class RecordService extends Service {
             main.postDelayed(() -> count(n - 1), 1000);
         } else {
             hideCount();
-            // A moment for the number to leave the screen, so that it is not in the video.
-            main.postDelayed(this::record, 200);
+            go(Phase.COUNTDOWN);
+            // A moment for the number, or for Recoon's own screen, to leave. They are not in the video.
+            main.postDelayed(this::record, Settings.canDrawOverlays(this) ? 200 : 700);
         }
     }
 
