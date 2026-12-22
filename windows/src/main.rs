@@ -1,5 +1,7 @@
 #![windows_subsystem = "windows"]
+mod camera;
 mod clock;
+mod draw;
 mod gpu;
 mod recorder;
 mod sound;

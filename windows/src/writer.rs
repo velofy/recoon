@@ -2,7 +2,9 @@
 use std::path::Path;
 
 use recoon_core::picture::Plan;
+use windows::Win32::Foundation::HGLOBAL;
 use windows::Win32::Media::MediaFoundation::*;
+use windows::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
 use windows::core::{GUID, HSTRING, Interface, Result};
 
 use crate::clock::SECOND;
@@ -64,20 +66,14 @@ pub fn choose(plan: &Plan, fps: u32) -> std::result::Result<Encoding, String> {
 }
 
 fn try_out(encoding: Encoding, fps: u32) -> Result<bool> {
-    let path = std::env::temp_dir().join(format!("recoon-try-{}.mp4", std::process::id()));
-    let attempt = || {
-        let writer = Writer::open(&path, encoding, fps, false)?;
-        if encoding.hardware && !writer.on_graphics_card() {
-            return Ok(false);
-        }
-        for i in 0..4 {
-            writer.picture(i * SECOND / fps as u64, |nv12| nv12.fill(128))?;
-        }
-        writer.finish().map(|()| true)
-    };
-    let worked = attempt();
-    let _ = std::fs::remove_file(&path);
-    worked
+    let writer = Writer::open(None, encoding, fps, false)?;
+    if encoding.hardware && !writer.on_graphics_card() {
+        return Ok(false);
+    }
+    for i in 0..4 {
+        writer.picture(i * SECOND / fps as u64, |nv12| nv12.fill(128))?;
+    }
+    writer.finish().map(|()| true)
 }
 
 pub struct Writer {
@@ -89,7 +85,8 @@ pub struct Writer {
 }
 
 impl Writer {
-    pub fn open(path: &Path, encoding: Encoding, fps: u32, sound: bool) -> Result<Writer> {
+    /// Writes to the file at `path`, or to memory without one.
+    pub fn open(path: Option<&Path>, encoding: Encoding, fps: u32, sound: bool) -> Result<Writer> {
         unsafe {
             let options = attributes(6)?;
             options.SetUINT32(&MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, encoding.hardware as u32)?;
@@ -97,7 +94,13 @@ impl Writer {
             options.SetUINT32(&MF_SINK_WRITER_DISABLE_THROTTLING, 1)?;
             options.SetGUID(&MF_TRANSCODE_CONTAINERTYPE, &MFTranscodeContainerType_MPEG4)?;
             options.SetUINT32(&MF_MPEG4SINK_MOOV_BEFORE_MDAT, 1)?;
-            let sink = MFCreateSinkWriterFromURL(&HSTRING::from(path), None, &options)?;
+            let sink = match path {
+                Some(path) => MFCreateSinkWriterFromURL(&HSTRING::from(path), None, &options)?,
+                None => {
+                    let memory = CreateStreamOnHGlobal(HGLOBAL::default(), true)?;
+                    MFCreateSinkWriterFromURL(None, &MFCreateMFByteStreamOnStream(&memory)?, &options)?
+                }
+            };
 
             let output = video_type(&encoding, fps, if encoding.hevc { MFVideoFormat_HEVC } else { MFVideoFormat_H264 })?;
             output.SetUINT32(&MF_MT_AVG_BITRATE, encoding.bits_per_second)?;

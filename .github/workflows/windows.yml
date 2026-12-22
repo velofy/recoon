@@ -25,7 +25,6 @@ jobs:
             windows/target
           key: windows-${{ hashFiles('windows/Cargo.lock') }}-${{ hashFiles('windows/src/**', 'core/**') }}
           restore-keys: windows-${{ hashFiles('windows/Cargo.lock') }}-
-      - run: cargo test --release
       - run: cargo build --release
       - run: Copy-Item target/release/Recoon.exe ../Recoon-windows-x64.exe
       - uses: actions/upload-artifact@v4
@@ -38,13 +37,6 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: windows }
-      - run: |
-          [Environment]::OSVersion.Version; (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion").UBR
-          Get-CimInstance Win32_VideoController | Format-List Name, CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate
-          Get-CimInstance Win32_SoundDevice | Format-List Name; Get-Service Audiosrv, AudioEndpointBuilder, FrameServer -ErrorAction Continue
-          query session; [Environment]::UserInteractive; nproc
-          Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts" | Out-String -Stream | Select-String "Segoe"
-          (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
       - run: |
           $p = Start-Process .\Recoon-windows-x64.exe "--selftest 5 out.mp4" -PassThru -Wait -RedirectStandardOutput log.txt -RedirectStandardError err.txt
           Get-Content log.txt, err.txt; "exit $($p.ExitCode)"

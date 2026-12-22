@@ -233,7 +233,7 @@ fn record(options: Options, shared: &Arc<Shared>, ready: mpsc::Sender<std::resul
     let encoding = options.encoding;
     let begin = || {
         let converter = Converter::new(encoding.width, encoding.height)?;
-        let writer = Writer::open(&options.output, encoding, options.fps, !options.sources.is_empty())?;
+        let writer = Writer::open(Some(&options.output), encoding, options.fps, !options.sources.is_empty())?;
         let since = clock::now();
         let capture = Capture::start(options.screen, &converter, shared, gone.clone())?;
         Ok::<_, windows::core::Error>((converter, writer, capture, since))
