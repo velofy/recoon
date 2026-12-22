@@ -81,7 +81,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { pattern: "videos-windows*", merge-multiple: true, path: videos }
-      - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg > /dev/null
+      # A package mirror hangs now and then.
+      - run: |
+          for try in 1 2 3; do
+            sudo timeout 150 sh -c 'apt-get update -q && apt-get install -qy ffmpeg > /dev/null' && break
+          done
+          ffmpeg -version | head -1
       - run: python3 tools/check-windows.py videos
       - uses: actions/upload-artifact@v4
         if: always()

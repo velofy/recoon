@@ -92,9 +92,12 @@ class Video:
     def has_camera(self):
         """The test camera is green on its left and violet on its right. Mirrored, it is the other way."""
         _, x, y, w, h = self.windows["Camera"]
-        left, right = self.at(x + w * 0.15, y + h * 0.8), self.at(x + w * 0.85, y + h * 0.8)
-        check(self.near(x + w * 0.15, y + h * 0.8, (150, 30, 200)) and self.near(x + w * 0.85, y + h * 0.8, (20, 160, 60)),
-              f"the camera is in the video at {x},{y} and mirrored: {left} {right}")
+        # The white bar that moves over it can cover one point of three, never two.
+        sides = {"left": (0.12, 0.25, 0.38), "right": (0.62, 0.75, 0.88)}
+        colours = {"left": (150, 30, 200), "right": (20, 160, 60)}
+        good = {side: sum(self.near(x + w * part, y + h * 0.8, colours[side]) for part in parts) for side, parts in sides.items()}
+        check(min(good.values()) >= 2,
+              f"the camera is in the video at {x},{y} and mirrored: {good['left']} of 3 points violet on the left, {good['right']} of 3 green on the right")
 
 
 def onsets(levels, step):
