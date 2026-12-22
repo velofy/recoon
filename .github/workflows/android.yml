@@ -51,15 +51,9 @@ jobs:
         with: { name: android, path: dist }
       - uses: actions/download-artifact@v4
         with: { name: android-signal, path: build }
-      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg python3-numpy pulseaudio pulseaudio-utils
-      - name: A microphone that hears 440 Hz
-        run: |
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-native-protocol-unix auth-anonymous=1 socket=/tmp/pulse
-          pactl load-module module-null-sink sink_name=room
-          pactl set-default-sink room && pactl set-default-source room.monitor
-          echo PULSE_SERVER=unix:/tmp/pulse >> "$GITHUB_ENV"
-          nohup ffmpeg -loglevel error -re -f lavfi -i "sine=frequency=440:sample_rate=48000,volume=0.5" -f pulse -device room tone >/dev/null 2>&1 &
+      - run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg python3-numpy python3-grpcio
+      - name: A voice for the microphone
+        run: nohup /usr/bin/python3 tools/speak-android.py > voice.txt 2>&1 &
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -72,8 +66,10 @@ jobs:
           cores: 4
           ram-size: 4096M
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front emulated -allow-host-audio
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front emulated -grpc 8554
           script: /usr/bin/python3 tools/shoot-android.py
+      - run: tail -20 voice.txt
+        if: always()
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "shot-android-${{ matrix.api }}", path: "shots/*.png" }

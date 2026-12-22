@@ -248,7 +248,10 @@ def expected(width, height):
 
 def right_size(m, width, height, what):
     size = expected(width, height)
-    expect((m["width"], m["height"]) == size if size else m["height"] < height and abs(m["width"] / m["height"] - width / height) < 0.003, f"{what}: {m['width']} x {m['height']}")
+    if size:
+        expect((m["width"], m["height"]) == size, f"{what} is the screen's own: {m['width']} x {m['height']}")
+    else:
+        expect(m["height"] < height and abs(m["width"] / m["height"] - width / height) < 0.003, f"{what} has the screen's shape: {m['width']} x {m['height']}")
 
 
 def the_first_time(width, height):
@@ -272,7 +275,7 @@ def the_first_time(width, height):
     time.sleep(1)
     shot("06-done-plain")
     m = measure(fetch("plain"))
-    right_size(m, width, height, "without the camera's permission, the video has the screen's own size")
+    right_size(m, width, height, "without the camera's permission there is a video, and its size")
     expect(m["audio"] is not None and m["streams"] == 2, "and one track of sound")
 
 
@@ -319,21 +322,31 @@ def turn(rotation):
 
 
 def size_of_camera():
-    n = look("Your camera", 5)
-    said = [json.loads(line) for line in screen().splitlines() if line.startswith("[")]
-    return max([x[6] for x in said if x[1] == "Your camera"] or [0]) if n else 0
+    """How wide the camera's rectangle is, counted in the pixels of the screen. All else on its middle line is blue."""
+    raw = adb("exec-out", "screencap", binary=True)
+    width, height = (int(x) for x in np.frombuffer(raw[:8], dtype="<u4"))
+    line = np.frombuffer(raw[-width * height * 4:], dtype=np.uint8).reshape(height, width, 4)[int(height * 0.68), :, :3].astype(int)
+    other = np.flatnonzero(np.abs(line - np.median(line, axis=0)).sum(axis=1) > 60)
+    return int(other[-1] - other[0] + 1) if len(other) else 0
 
 
 def times():
     """What the app noted about its last recording, with the phone's own clock in seconds."""
     found = {}
     for line in shell("logcat -d -v epoch -s Recoon:I").splitlines():
-        m = re.match(r"\s*([\d.]+) .*: (began|paused|resumed|stopped)(?: at (\d+) ms)?$", line.rstrip())
+        m = re.match(r"\s*([\d.]+) .*: (began|paused|resumed|stopped)(?: at (\d+) ms)?(?:, asked (\d+) ms before)?$", line.rstrip())
         if m and m[2] == "began":
             found = {}
         if m:
-            found.setdefault(m[2], []).append((float(m[1]), int(m[3] or 0) / 1000))
+            found.setdefault(m[2], []).append((float(m[1]) - int(m[4] or 0) / 1000, int(m[3] or 0) / 1000))
     return found
+
+
+def keys_often(m):
+    # A key frame can only be where there is a picture, and an emulator makes few of them.
+    most = 2.2 + 3 * m["longest"]
+    ends = np.append(m["keys"], m["seconds"])
+    expect(float(np.diff(ends).max()) < most, f"a key frame about every 2 s, and never more than {most:.1f} s apart: {np.round(np.diff(ends), 2).tolist()}")
 
 
 def with_the_camera(width, height):
@@ -357,7 +370,7 @@ def with_the_camera(width, height):
     screen(x, y)
     time.sleep(2)
     after = size_of_camera()
-    expect(after > before > 0, f"two taps make the camera larger: from {before} to {after} pixels wide")
+    expect(before > 0 and 1.2 < after / before < 1.5, f"two taps make the camera larger: from {before} to {after} pixels wide")
     shot("16-larger")
     panel("Stop")
     look("Share", 30)
@@ -367,8 +380,8 @@ def with_the_camera(width, height):
     expect("could not be opened" not in words and "did not let" not in words, "the microphone, the phone's sound and the camera were all there")
     video = fetch("camera")
     m = measure(video)
-    right_size(m, width, height, f"{m['codec']} at the screen's own size")
-    expect(float(np.diff(m["keys"]).max()) < 3.2, f"a key frame at least every 3 s: {np.round(np.diff(m['keys']), 2).tolist()}")
+    right_size(m, width, height, f"the size of the {m['codec']} video")
+    keys_often(m)
     apart = m["audio"] and m["audio"]["seconds"] - m["seconds"]
     expect(apart is not None and abs(apart) < 0.1, f"sound and picture have the same length: {apart * 1000:.0f} ms apart")
     t = times()
@@ -384,7 +397,7 @@ def with_the_camera(width, height):
     voice = tone(sound(video), 440)
     heard = float(np.mean(voice > 0.01))
     if heard < 0.05:
-        limit("the test's 440 Hz never reached the emulator's microphone, so the loudness of a voice is not tested here")
+        limit("the emulator's microphone did not hear the 440 Hz of the test, so the loudness of a voice is not tested here")
     else:
         expect(heard > 0.8, f"the microphone is in the same track: 440 Hz in {heard:.0%} of the video")
     for i, at in enumerate((2.5, resumed[0] + 0.2 if resumed else 5, m["seconds"] - 5)):
@@ -419,14 +432,20 @@ def turned_and_locked(width, height):
     shot("22-turned")
     turn(0)
     shell("input keyevent KEYCODE_SLEEP")
-    time.sleep(3)
     said = notifications()
+    until = time.time() + 15  # A slow emulator tells its apps late.
+    while "Paused at" not in said and "Recording saved" not in said and time.time() < until:
+        time.sleep(0.5)
+        said = notifications()
     saved = "Recording saved" in said
     expect("Paused at" in said or saved, "with the screen off, the recording waits or is saved: " + said.strip().replace("\n", " "))
     shell("input keyevent KEYCODE_WAKEUP")
     shell("wm dismiss-keyguard")
     time.sleep(3)
     if not saved:
+        until = time.time() + 15
+        while "Recording your screen" not in notifications() and time.time() < until:
+            time.sleep(0.5)
         expect("Recording your screen" in notifications(), "it goes on when the phone is unlocked")
         shot("23-unlocked")
         adb("root")
@@ -445,7 +464,7 @@ def turned_and_locked(width, height):
     shot("24-ended")
     video = fetch("turned")
     m = measure(video)
-    right_size(m, width, height, "the video keeps its size while the phone turns")
+    right_size(m, width, height, "the size stays while the phone turns, and")
     frame(video, 4.5, f"shots/api{API}-25-frame-turned.png")
 
 
@@ -471,6 +490,31 @@ def without_sound():
     for choice in ("Microphone( OFF)?", r"Phone sound\n.*", "60 fps"):
         tap(choice)
         time.sleep(0.5)
+
+
+def small():
+    """A small screen, which this machine can draw and encode in time. So it shows how fast the app itself is."""
+    shell("wm size 360x640")
+    shell("wm density 160")
+    time.sleep(3)
+    open_app()
+    record()
+    signal()
+    time.sleep(12)
+    panel("Stop")
+    look("Share", 30)
+    shot("27-small")
+    video = fetch("small")
+    m = measure(video)
+    expect((m["width"], m["height"]) == (360, 640), f"a small screen has a video of its own size: {m['width']} x {m['height']}")
+    moving = m["times"][(m["times"] > 4) & (m["times"] < m["seconds"] - 5)]
+    rate = 1 / np.diff(moving).mean()
+    expect(rate > 24, f"{rate:.0f} pictures a second where the screen moves all the time")
+    keys_often(m)
+    flashes, beeps, apart = sync(video, m)
+    expect(bool(apart) and abs(np.median(apart)) < 0.1, f"sound and picture are together: {np.median(apart) * 1000:.0f} ms" if apart else "sound and picture are together")
+    shell("wm size reset")
+    shell("wm density reset")
 
 
 def too_large():
@@ -503,7 +547,7 @@ def walk():
     width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
     print(f"Android API {API}, a screen of {width} x {height}")
     for part in (lambda: the_first_time(width, height), access, looks, lambda: with_the_camera(width, height), after_it,
-                 lambda: turned_and_locked(width, height), without_sound, too_large):
+                 lambda: turned_and_locked(width, height), without_sound, small, too_large):
         name = part.__name__ if part.__name__ != "<lambda>" else part.__code__.co_names[0]
         print(f"\n== {name.replace('_', ' ')}", flush=True)
         try:
@@ -528,6 +572,6 @@ if __name__ == "__main__":
             sync(name, measure(name))
     else:
         walk()
-    print("\n" + "\n".join(["Limits of this emulator, which say nothing about the app:"] + limits) if limits else "")
+    print("\n" + "\n".join(["Limits of this emulator, which say nothing about the app:"] + list(dict.fromkeys(limits))) if limits else "")
     print("\n" + ("\n".join(["Failed:"] + failures) if failures else "Everything passed."))
     sys.exit(bool(failures))
