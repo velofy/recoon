@@ -1,144 +1,172 @@
-/* Hallmark v2.0.0 · theme: custom · idea: "the first screen is the app: a page you record, with you in its corner" · vibe: "record-light red, ink, one rectangle" · hero: headline over the corner rectangle, real window on the right · nav: mark and two links · footer: plain rows · fast */
-/* critique: one signal colour used as ground, one figure drawn to scale, real screenshots, no stand-in pictures */
-/* waive 7b: white is the third colour of the app's own icon · waive 58: install steps differ on each system and have to be said · waive 3: the three systems are equal */
-
+/* waive 58: the first start differs on each system and has to be said */
 *, *::before, *::after { box-sizing: border-box }
-html, body { margin: 0; overflow-x: clip }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
-body { background: var(--white); color: var(--ink); font: 400 var(--fs-body)/1.55 var(--face) }
-h1, h2, h3, p, ul, dl, dd, figure { margin: 0; padding: 0 }
-h1, h2 { font-weight: 800; letter-spacing: -.018em; word-spacing: -.03em; line-height: 1; overflow-wrap: break-word; min-width: 0; text-wrap: balance }
-h1 { font-size: var(--fs-hero) }
+html { overflow-x: clip; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; background: var(--ink); scrollbar-color: var(--ink-3) var(--ink) }
+body { margin: 0; overflow-x: clip; background: var(--ink); color: var(--snow); font: 450 var(--fs-body)/1.6 var(--face); accent-color: var(--mint); -webkit-font-smoothing: antialiased }
+h1, h2, h3, p, ul, pre { margin: 0 }
+h1, h2 { font-weight: 800; font-stretch: 116%; letter-spacing: -.03em; line-height: 1.02; text-wrap: balance; overflow-wrap: break-word; min-width: 0 }
 h2 { font-size: var(--fs-h2) }
-h3 { font-size: var(--fs-h3); font-weight: 700; letter-spacing: -.015em; line-height: 1.2 }
-ul { list-style: none }
-img, svg, video { display: block; max-width: 100% }
-img { height: auto }
-a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px }
-a:hover { text-decoration-thickness: 2px }
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 4px }
-.ink :focus-visible { outline-color: var(--white) }
-.sprite { position: absolute }
-.skip { position: absolute; left: var(--gutter); top: -4rem; z-index: 9; padding: .6rem 1rem; background: var(--ink); color: var(--white) }
-.skip:focus { top: .5rem }
+h3 { font-size: var(--fs-h3); font-weight: 700; font-stretch: 108%; letter-spacing: -.012em; line-height: 1.2 }
+img, svg, video, canvas { display: block; max-width: 100% }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .22em }
+button { font: inherit; color: inherit; cursor: pointer }
+::selection { background: var(--sun); color: var(--ink) }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px }
 .wrap { width: 100%; max-width: calc(var(--wide) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter) }
-.lead { font-size: var(--fs-lead); line-height: 1.4; text-wrap: pretty }
+.sprite { position: absolute }
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 9; padding: .7rem 1rem; background: var(--snow); color: var(--ink); border-radius: 0 0 var(--round) var(--round) }
+.skip:focus { top: 0 }
 html:not(.js) .needs-js { display: none }
+.lead { font-size: var(--fs-lead); line-height: 1.45; text-wrap: pretty }
 
-/* ---- downloads: all are filled until the page knows the visitor's system, then only that one is ---- */
-.gets { display: flex; flex-wrap: wrap; gap: .6rem }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 3.25rem; padding: 0 1.4rem; border: 0; border-radius: 10px; background: var(--ink); color: var(--white); font: 700 1.0625rem/1 var(--face); text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color .15s }
-.btn:hover { background: var(--ink-soft) }
-.btn:active { background: var(--ink) }
-.btn svg { flex: none; margin-top: -.1em }
-.dl { display: none }
-:root[data-os='mac'] .gets [data-os='mac'], :root[data-os='win'] .gets [data-os='win'], :root[data-os='android'] .gets [data-os='android'] { order: -1 }
-:root[data-os='mac'] [data-os='mac'] .dl, :root[data-os='win'] [data-os='win'] .dl, :root[data-os='android'] [data-os='android'] .dl { display: inline }
-:root[data-os='mac'] .btn[data-os]:not([data-os='mac']), :root[data-os='win'] .btn[data-os]:not([data-os='win']), :root[data-os='android'] .btn[data-os]:not([data-os='android']) { background: var(--quiet); color: var(--ink) }
-:root[data-os='mac'] .btn[data-os]:not([data-os='mac']):hover, :root[data-os='win'] .btn[data-os]:not([data-os='win']):hover, :root[data-os='android'] .btn[data-os]:not([data-os='android']):hover { background: color-mix(in srgb, var(--quiet) 86%, var(--ink)) }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 3.25rem; padding: .5rem 1.5rem; border: 0; border-radius: 99px; background: var(--ink-veil); color: var(--snow); font-weight: 650; text-decoration: none; white-space: nowrap; transition: transform .25s cubic-bezier(.16, 1, .3, 1), background-color .2s }
+.btn svg { flex: none }
+.btn.main, html[data-os=mac] .btn[data-os=mac], html[data-os=win] .btn[data-os=win], html[data-os=android] .btn[data-os=android] { background: var(--snow); color: var(--ink) }
+.btn:active { transform: scale(.97) }
+@media (hover: hover) {
+  .btn:hover { transform: translateY(-2px); background: var(--ink) }
+  .btn.main:hover, html[data-os=mac] .btn[data-os=mac]:hover, html[data-os=win] .btn[data-os=win]:hover, html[data-os=android] .btn[data-os=android]:hover { background: var(--sun) }
+}
 
-/* ---- first screen ---- */
-.first { --quiet: var(--red-soft); background: var(--red); overflow: clip }
-.first .wrap { position: relative; display: grid; grid-template-rows: auto 1fr; min-height: min(100svh, 62rem) }
-.top { display: flex; align-items: center; justify-content: space-between; min-height: 5rem }
-.brand { display: flex; align-items: center; gap: .6rem; font-size: 1.5rem; font-weight: 800; letter-spacing: -.015em; text-decoration: none }
-.top nav { display: flex; align-items: center; gap: clamp(1rem, 3vw, 2.25rem); font-weight: 600 }
-.top nav a { padding: .7rem 0; text-decoration: none }
-.top nav a:hover { text-decoration: underline; text-decoration-thickness: 2px }
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: var(--gap); padding-block: clamp(.75rem, 2.5vh, 2.5rem) 1.75rem }
-.words { grid-column: 1 }
-.words .lead { margin-top: 1.4rem; max-width: 33em; font-weight: 500 }
-.words .gets { margin-top: 1.7rem }
-.words .fine { margin-top: .9rem; font-size: var(--fs-small); font-weight: 500 }
-.window { grid-column: 2; grid-row: 1 / 3; align-self: center; width: clamp(17rem, 27vw, 23.75rem); border-radius: 13px; box-shadow: 0 1.5rem 3.5rem color-mix(in srgb, var(--ink) 34%, transparent) }
-.corner { grid-column: 1; grid-row: 2; align-self: end; display: flex; flex-wrap: wrap; align-items: end; gap: .9rem 1.25rem; margin-top: 1.75rem }
+/* The first screen: a desktop you can record */
+.stage { position: relative; display: flex; flex-direction: column; min-height: 100svh; overflow: clip; isolation: isolate }
+.dawn, .art { position: absolute; z-index: -1; pointer-events: none }
+.dawn { inset: -2.5%; width: 105%; height: 105%; max-width: none; object-fit: cover; object-position: 50% 100% }
+.art { inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .8s }
+.art.on { opacity: 1 }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.25rem; font-weight: 600 }
+.top a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none }
+.brand { gap: .6rem; font-size: 1.375rem; font-weight: 800; font-stretch: 112%; letter-spacing: -.02em }
+.top nav { display: flex; gap: clamp(1rem, 2.4vw, 2rem) }
+.top nav a:hover, .foot nav a:hover { text-decoration: underline }
+.hero { display: grid; justify-items: center; text-align: center; gap: 1.25rem; padding-top: clamp(1rem, 4svh, 3rem) }
+.hero h1 { font-size: var(--fs-hero); max-width: 13em }
+.hero .lead { max-width: 40em; font-weight: 550 }
+.gets { display: flex; flex-wrap: wrap; justify-content: center; gap: .625rem; margin-top: .375rem }
 
-/* The camera rectangle, as the app draws it: 16 to 9, round corners, a white edge. */
-.cam { position: relative; z-index: 3; flex: none; width: var(--cam, 252px); aspect-ratio: 16 / 9; border: 2px solid var(--white); border-radius: var(--round); background: var(--ink); color: var(--white); overflow: hidden; box-shadow: 0 .6rem 1.8rem color-mix(in srgb, var(--ink) 40%, transparent); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab }
+.corner { display: flex; align-items: flex-end; gap: 1rem; margin-top: auto; padding: 2.5rem var(--gutter) 1rem }
+.cam { --cam: 252px; position: relative; z-index: 3; flex: none; width: min(var(--cam), 100%); aspect-ratio: 16 / 9; border-radius: var(--round); overflow: hidden; border: 2px solid var(--snow); background: var(--ink); box-shadow: 0 18px 44px -10px var(--shade), 0 4px 12px var(--shade); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none }
 .cam.held { cursor: grabbing }
-.cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); pointer-events: none }
-.cam .idle { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .7rem }
-.cam .idle button { min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 8px; background: var(--white); color: var(--ink); font: 700 1rem/1 var(--face); cursor: pointer }
-.cam .idle button:hover { background: var(--grey) }
-.cam .idle button:active { background: var(--line) }
-.cam .idle button:disabled { opacity: .6; cursor: default }
-.cam :focus-visible { outline-color: var(--red-soft) }
-.hint { max-width: 17rem; font-size: var(--fs-small); line-height: 1.4; font-weight: 500 }
+.cam video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1) }
+.cam .idle { display: grid; place-content: center; justify-items: center; gap: .625rem; height: 100% }
+.cam .idle button { min-height: 2.75rem; padding: .25rem 1.1rem; border: 0; border-radius: 99px; background: var(--snow); color: var(--ink); font-size: var(--fs-small); font-weight: 650 }
+.cam .idle button:hover { background: var(--sun) }
+.hint { max-width: 17rem; padding: .5rem .875rem; border-radius: var(--round); background: var(--ink-veil); font-size: var(--fs-small); font-weight: 550; line-height: 1.4 }
 
-/* ---- to scale ---- */
+/* The app's own bar, which never shows in a video */
+.dock { position: sticky; bottom: 1.25rem; z-index: 4; display: flex; justify-content: center; padding: 0 var(--gutter) 1.25rem; pointer-events: none }
+.rec { display: flex; align-items: center; gap: .25rem; min-height: 3.5rem; padding: .375rem; border-radius: 99px; background: var(--ink); box-shadow: 0 14px 36px -8px var(--shade), 0 2px 8px var(--shade); font-weight: 650; pointer-events: auto }
+.rec button { display: inline-flex; align-items: center; justify-content: center; gap: .625rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0 1.125rem; border: 0; border-radius: 99px; background: none }
+.rec button:hover { background: var(--ink-3) }
+.rec i { flex: none; width: .75rem; height: .75rem; border-radius: 50%; background: var(--rec) }
+.rec .stop i { border-radius: 2px }
+.rec .time { display: inline-flex; align-items: center; gap: .6rem; padding: 0 .5rem 0 1rem; font-variant-numeric: tabular-nums }
+.rec .run, .rec[data-state=rec] .start, .rec[data-state=paused] .start, .rec[data-state=count] .start { display: none }
+.rec[data-state=rec] .run, .rec[data-state=paused] .run { display: inline-flex }
+.rec .wait { display: none; padding: 0 1.25rem }
+.rec[data-state=count] .wait { display: block }
+.rec[data-state=paused] .time i { background: var(--mist) }
+.count { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; font-size: clamp(9rem, 30vmin, 20rem); font-weight: 900; font-stretch: 125%; line-height: 1; pointer-events: none; text-shadow: 0 .04em .16em var(--shade) }
+.count:empty { display: none }
+@keyframes light { 50% { opacity: .35 } }
+@keyframes tick { from { opacity: 0; scale: 1.25 } }
+.rec[data-state=rec] .time i { animation: light 1.4s ease-in-out infinite }
+.count span { animation: tick .45s cubic-bezier(.16, 1, .3, 1) }
+
+.clip { width: min(46rem, calc(100% - 2 * var(--gutter))); max-height: calc(100svh - 2rem); padding: 1rem; border: 0; border-radius: 22px; background: var(--ink-2); color: var(--snow); box-shadow: 0 40px 90px -20px var(--shade) }
+.clip::backdrop { background: var(--ink-veil) }
+.clip video { width: 100%; max-height: 56svh; border-radius: 10px; background: var(--ink); object-fit: contain }
+.clip div { padding: 1.125rem .5rem .5rem }
+.clip p { margin-top: .5rem; color: var(--mist); max-width: 60ch }
+.clip .gets { justify-content: flex-start; margin-top: 1.125rem; color: inherit }
+
+/* Under the forest: dark paper */
+.deep { background: var(--ink) url('assets/relief.webp') 50% 50% / 100% 100% }
 .pixels { padding-block: var(--section) }
-.pixels .head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1.5rem var(--gap); align-items: end }
-.scale { position: relative; margin-top: clamp(2rem, 5vw, 3.5rem); aspect-ratio: 3024 / 1964; max-height: 44rem; width: 100%; max-width: calc(44rem * 3024 / 1964); border-radius: var(--round); background: var(--ink); color: var(--white) }
-.scale > div { position: absolute; left: 0; bottom: 0; width: calc(1920 / 3024 * 100%); height: calc(1080 / 1964 * 100%); border-radius: 0 var(--round) 0 var(--round); background: var(--red); color: var(--ink) }
-.scale p { position: absolute; left: clamp(.9rem, 2.4vw, 2rem); top: clamp(.8rem, 2vw, 1.6rem); line-height: 1.25 }
-.scale b { display: block; font-size: clamp(1.375rem, .6rem + 3.6vw, 3.75rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.05; white-space: nowrap }
+.head { display: grid; gap: 1.25rem var(--gap); align-items: end }
+.head .lead { color: var(--mist) }
+.versus { position: relative; margin-top: clamp(2rem, 5vw, 3.5rem); --cut: 50%; aspect-ratio: 62 / 30; border-radius: 18px; overflow: hidden; background: var(--snow); box-shadow: 0 40px 80px -30px var(--shade) }
+.versus img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; user-select: none; -webkit-user-select: none }
+.versus .low { clip-path: inset(0 0 0 var(--cut)) }
+.versus::after { content: ''; position: absolute; inset-block: 0; left: var(--cut); width: 4px; margin-left: -2px; background: var(--ink) }
+.versus .knob { position: absolute; z-index: 1; left: var(--cut); top: 62%; display: grid; place-content: center; width: 3.5rem; height: 3.5rem; margin: -1.75rem; border-radius: 50%; background: var(--ink); color: var(--snow); pointer-events: none }
+.versus input { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y }
+.versus:has(input:focus-visible) { outline: 3px solid var(--sun); outline-offset: 4px }
+.tags { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; font-weight: 650; font-variant-numeric: tabular-nums }
+.tags span { color: var(--mist); font-weight: 450 }
 
-/* ---- in and out ---- */
-.inout { background: var(--grey) }
-.inout .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2.5rem, 5vw, 4rem) var(--gap); padding-block: var(--section) }
-.inout h2 { grid-column: 1 / -1; max-width: 13em }
-.inout h3 { padding-bottom: .9rem; border-bottom: 3px solid var(--ink) }
-.inout li { padding-block: .85rem; border-bottom: 1px solid var(--line) }
-.inout .out h3 { border-color: var(--red) }
-.inout .bar { width: 12.5rem; margin: 1.5rem 0 0 -.75rem }
-.keys { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 1.25rem clamp(2rem, 5vw, 4.5rem) }
-.keys p { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem }
-.keys span { margin-left: .5rem }
-kbd { min-width: 2.75rem; padding: .55rem .8rem; border-radius: 8px; background: var(--white); box-shadow: 0 2px 0 var(--line); font: 700 1rem/1.1 var(--face); text-align: center }
+/* The valley's map, cut out of paper */
+.lists { display: grid; gap: 2.5rem var(--gap); padding-block: var(--section) 3rem }
+.lists h3 { color: var(--sun) }
+.lists ul { padding: 0; margin-top: .75rem; list-style: none; font-size: var(--fs-lead) }
+.lists li { padding-block: .3rem }
+.keys { display: grid; gap: .625rem; color: var(--mist) }
+kbd { display: inline-block; min-width: 2.2em; margin-right: .3rem; padding: .16rem .55rem; border-radius: 7px; background: var(--ink-3); color: var(--snow); font: 600 var(--fs-small)/1.5 var(--face); text-align: center }
+.keys span { margin-left: .4rem }
+.paper { display: grid; place-items: center; margin-inline: calc(-1 * var(--gutter)); padding: 4.5rem var(--gutter); background: url('assets/relief-small.webp') 50% 50% / cover }
+.window { width: min(23.75rem, 100%); height: auto; filter: drop-shadow(0 26px 34px var(--shade)) }
 
-/* ---- proof ---- */
-.ink { background: var(--ink); color: var(--white) }
-.proof { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2.5rem var(--gap); padding-block: var(--section); align-items: start }
-.proof p { margin-top: 1.25rem; color: var(--on-ink-muted); max-width: 34em }
-.proof p a { color: var(--white) }
-pre { margin: 0; padding: clamp(1.1rem, 2.6vw, 2rem); border-radius: var(--round); background: var(--ink-soft); overflow-x: auto; font: 400 clamp(.875rem, .78rem + .3vw, 1rem)/1.7 var(--code); tab-size: 4 }
-pre mark { background: none; color: var(--red-soft) }
+/* The proof, and then the night */
+.night { position: relative; isolation: isolate; background: var(--ink) }
+.valley { position: absolute; z-index: -1; inset: auto 0 0; width: 100%; height: min(100%, 80rem); object-fit: cover; object-position: 50% 100%; -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%) }
+.proof { display: grid; gap: 2.5rem var(--gap); align-items: center; padding-block: var(--section) }
+.proof p { margin-top: 1.25rem; max-width: 62ch; color: var(--mist) }
+.proof p a { color: var(--snow) }
+.proof pre { min-width: 0; overflow-x: auto; padding: clamp(1.25rem, 3vw, 2.25rem); border-radius: 18px; background: var(--ink-2); font: 400 clamp(.8125rem, .74rem + .3vw, 1rem)/1.75 var(--code); tab-size: 4; box-shadow: 0 30px 60px -24px var(--shade) }
+.proof code { font: inherit }
+.proof mark { background: none; color: var(--mint) }
+.get { padding-block: clamp(13rem, 30vw, 27rem) clamp(3rem, 6vw, 5rem) }
+.cols h2 { grid-column: 1 / -1 }
+.cols { display: grid; gap: 2.25rem var(--gap); padding: clamp(1.5rem, 3.4vw, 2.75rem); border-radius: 26px; background: var(--ink-panel) }
+.cols > div { display: grid; align-content: start; justify-items: start; gap: .875rem }
+.cols .btn:not(.main) { background: var(--ink-3) }
+.cols p { color: var(--mist); max-width: 46ch }
 
-/* ---- systems ---- */
-.systems { --quiet: var(--grey); padding-block: var(--section) }
-.systems .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem clamp(1.75rem, 3.5vw, 3.5rem); margin-top: clamp(2.25rem, 5vw, 3.75rem) }
-.systems .cols > div { padding-top: 1.25rem; border-top: 3px solid var(--line) }
-.systems .btn { margin-top: 1rem }
-.systems p { margin-top: 1rem; color: var(--muted) }
-.systems p a { color: var(--red-deep) }
-:root[data-os='mac'] .cols > [data-os='mac'], :root[data-os='win'] .cols > [data-os='win'], :root[data-os='android'] .cols > [data-os='android'] { border-top-color: var(--red) }
-
-/* ---- questions ---- */
-.faq { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 2rem var(--gap); padding-bottom: var(--section) }
-.faq details { border-top: 1px solid var(--line) }
-.faq details:last-child { border-bottom: 1px solid var(--line) }
-.faq summary { padding: 1.15rem 2.5rem 1.15rem 0; font-size: 1.25rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.3; cursor: pointer; list-style: none; position: relative }
+.faq { display: grid; gap: 2rem var(--gap); padding-block: clamp(3rem, 6vw, 5rem) var(--section) }
+.faq details { border-top: 1px solid var(--ink-3) }
+.faq details:last-child { border-bottom: 1px solid var(--ink-3) }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.125rem; font-size: 1.1875rem; font-weight: 650; cursor: pointer; list-style: none }
 .faq summary::-webkit-details-marker { display: none }
-.faq summary::after { content: ''; position: absolute; right: .3rem; top: 50%; width: 1rem; height: 1rem; margin-top: -.5rem; background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat, linear-gradient(currentColor 0 0) center / 2px 100% no-repeat }
-.faq [open] summary::after { background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat }
-.faq summary:hover { color: var(--red-deep) }
-.faq details p { padding-bottom: 1.4rem; max-width: 38em; color: var(--muted) }
+.faq summary::after { content: ''; flex: none; width: 1rem; height: 1rem; background: linear-gradient(var(--sun) 0 0) 50% / 100% 2px no-repeat, linear-gradient(var(--sun) 0 0) 50% / 2px 100% no-repeat; transition: rotate .3s cubic-bezier(.16, 1, .3, 1) }
+.faq details[open] summary::after { rotate: 45deg }
+.faq details p { padding-bottom: 1.375rem; max-width: 64ch; color: var(--mist) }
 
-/* ---- footer ---- */
-.foot { background: var(--grey); padding-block: clamp(2.5rem, 5vw, 4rem) }
-.foot .wrap { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.75rem var(--gap) }
-.foot nav { display: flex; flex-wrap: wrap; gap: .25rem 1.6rem; justify-content: flex-end; align-items: center }
-.foot nav a { padding: .6rem 0; text-decoration: none }
-.foot nav a:hover { text-decoration: underline }
-.velofy { display: flex; align-items: center; gap: .55rem; text-decoration: none; font-weight: 600 }
-.legal { grid-column: 1 / -1; padding-top: 1.5rem; border-top: 1px solid var(--line); font-size: var(--fs-small); color: var(--muted) }
+.foot { border-top: 1px solid var(--ink-3) }
+.foot .wrap { display: grid; gap: 1rem var(--gap); align-items: center; padding-block: 2.25rem }
+.velofy { display: inline-flex; align-items: center; gap: .7rem; min-height: 2.75rem; font-weight: 650; text-decoration: none }
+.foot nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem }
+.foot nav a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none }
+.legal { color: var(--mist); font-size: var(--fs-small) }
 
-/* ---- narrower ---- */
-@media (max-width: 62rem) {
-  .hero { grid-template-columns: minmax(0, 1fr) }
-  .window { grid-column: 1; grid-row: 3; justify-self: center; margin: 2.75rem 0 1.5rem; width: min(100%, 23.75rem) }
-  .pixels .head, .proof, .faq { grid-template-columns: minmax(0, 1fr) }
-  .systems .cols { grid-template-columns: minmax(0, 1fr) }
+@media (min-width: 56em) {
+  .stage { min-height: max(100svh, 44rem) }
+  .corner { position: absolute; z-index: 3; left: 0; bottom: 0; padding: 0 0 1.5rem var(--gutter); margin: 0 }
+  .hint { width: 10rem }
+  .dock { margin-top: auto; padding-bottom: 1.5rem; bottom: 0 }
+  .head { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) }
+  .inout .wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: var(--gap); align-items: center }
+  .lists { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: var(--section) }
+  .lists h2, .keys { grid-column: 1 / -1 }
+  .paper { margin: 0; background: none; padding: 0 }
+  .proof { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr) }
+  .cols { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .cols.two { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .faq { grid-template-columns: minmax(0, .62fr) minmax(0, 1fr) }
+  .foot .wrap { grid-template-columns: auto minmax(0, 1fr) }
+  .foot nav { justify-content: flex-end }
+  .legal { grid-column: 1 / -1 }
 }
-@media (max-width: 40rem) {
-  .inout .wrap { grid-template-columns: minmax(0, 1fr) }
-  .gets { display: grid; grid-template-columns: 1fr 1fr }
-  .gets .btn { padding-inline: .75rem }
-  :root[data-os] .gets .btn:first-child, :root:not([data-os]) .gets .btn:first-child { grid-column: auto }
-  :root[data-os='mac'] .gets [data-os='mac'], :root[data-os='win'] .gets [data-os='win'], :root[data-os='android'] .gets [data-os='android'] { grid-column: 1 / -1 }
-  .top nav a[href='#proof'] { display: none }
-  .foot .wrap { grid-template-columns: minmax(0, 1fr) }
-  .foot nav { justify-content: flex-start }
+@media (max-width: 55.99em) {
+  .dawn { object-position: 53% 100% }
+  .cam { --cam: 200px }
+  .top nav a:first-child { display: none }
+  .corner { flex-wrap: wrap; gap: .625rem }
+  .dock { position: static }
+  .clip video { max-height: 42svh }
+  .deep { background: var(--ink) }
+  .tags { flex-direction: column; gap: .25rem }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } *, *::before, *::after { transition: none !important; animation: none !important } }
-@media (forced-colors: active) { .btn, .cam, .scale, .scale > div { border: 1px solid } }
+@media (max-width: 30em) { .hero .gets { width: 100% } .hero .gets .btn { flex: 1 1 100% } .hint { max-width: 100% } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto }
+  *, *::before, *::after { animation: none !important; transition: none !important }
+}

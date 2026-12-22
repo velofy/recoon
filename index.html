@@ -9,15 +9,15 @@
 <meta name="description" content="Record your whole screen at full resolution, with your webcam in a small rectangle you can drag anywhere. Free and open source, for Mac.">
 <link rel="canonical" href="https://recoon.velofy.co/">
 <meta name="author" content="Velofy">
-<meta name="theme-color" content="#ff4b3e">
+<meta name="theme-color" content="#0b1f52">
 <meta property="og:title" content="Recoon: your screen, with you in the corner">
 <meta property="og:description" content="Record your whole screen at full resolution, with your webcam in a small rectangle you can drag anywhere. Free and open source, for Mac.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Recoon by Velofy"><meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://recoon.velofy.co/">
-<meta property="og:image" content="https://recoon.velofy.co/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Your screen, with you in the corner. The Recoon window beside a small camera rectangle.">
+<meta property="og:image" content="https://recoon.velofy.co/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Your screen, with you in the corner. A mountain lake at first light, with a small camera rectangle over it.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon-64.png" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="preload" href="fonts/rethink-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="style.css">
 <script src="theme.js"></script><script src="app.js" defer></script>
 </head>
@@ -31,75 +31,86 @@
 </defs></svg>
 <a class="skip" href="#main">Skip to content</a>
 
-<div class="first"><div class="wrap">
-  <header class="top">
+<div class="stage">
+  <img class="dawn" src="assets/dawn.webp" srcset="assets/dawn-1200.webp 1200w, assets/dawn.webp 2400w" sizes="max(100vw, 160vh)" width="2400" height="1500" fetchpriority="high" alt="">
+  <canvas class="art" aria-hidden="true"></canvas>
+  <header class="top wrap">
     <a class="brand" href="./" aria-label="Recoon, home"><svg width="38" height="38" aria-hidden="true" focusable="false"><use href="#mark"/></svg>Recoon</a>
     <nav aria-label="Page"><a href="#proof">The proof</a><a href="https://github.com/velofy/recoon">Source</a><a href="#download">Download</a></nav>
   </header>
-
-  <main id="main" class="hero">
-    <div class="words">
-      <h1>Your screen, with you in the&nbsp;corner</h1>
-      <p class="lead">Recoon records your whole screen at full resolution, with your webcam in a small rectangle.</p>
-      <p class="gets">
-        <a class="btn" data-os="mac" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-mac.dmg" aria-label="Download Recoon for Mac"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-mac"/></svg><span><span class="dl">Download for </span>Mac</span></a>
-      </p>
-      <p class="fine">Free and open source. No account, and nothing is uploaded.</p>
-    </div>
-    <img class="window" src="assets/window-mac.webp" width="760" height="808" alt="The Recoon window on a Mac: the screen, camera, microphone, computer sound and frame rate to use, over a red Record button.">
-    <div class="corner needs-js">
-      <div class="cam" tabindex="0" role="group" aria-label="Camera rectangle. Arrow keys move it, Enter changes its size."><div class="idle"><svg width="44" height="44" aria-hidden="true" focusable="false"><use href="#mark"/></svg><button type="button">Try your camera</button></div></div>
-      <p class="hint" role="status">Drag it. Double-click for another size. In the app it works the same way.</p>
-    </div>
+  <main id="main" class="hero wrap">
+    <h1>Your screen, with you in&nbsp;the&nbsp;corner</h1>
+    <p class="lead">Recoon records your whole screen at full resolution, with your webcam in a small rectangle. It’s free, and nothing is uploaded.</p>
+    <p class="gets">
+      <a class="btn main" data-os="mac" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-mac.dmg"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-mac"/></svg>Download for Mac</a>
+    </p>
   </main>
-</div></div>
+  <div class="corner needs-js">
+    <div class="cam" tabindex="0" role="group" aria-label="Camera rectangle. Arrow keys move it, Enter changes its size."><div class="idle"><svg width="44" height="44" aria-hidden="true" focusable="false"><use href="#mark"/></svg><button type="button">Turn on camera</button></div></div>
+    <p class="hint" role="status">Drag it. Double-click for another size.</p>
+  </div>
+  <div class="count" aria-live="assertive"></div>
+  <div class="dock needs-js"><div class="rec" role="group" aria-label="Recorder" data-state="idle">
+    <button type="button" class="start"><i></i>Record this page</button>
+    <span class="wait">Get ready</span>
+    <span class="run time"><i></i><time>0:00</time></span>
+    <button type="button" class="run pause">Pause</button>
+    <button type="button" class="run stop"><i></i>Stop</button>
+  </div></div>
+  <dialog class="clip" aria-labelledby="h-clip">
+    <video controls loop muted playsinline></video>
+    <div>
+      <h2 id="h-clip">Your clip</h2>
+      <p>Look for the bar and the countdown. They aren’t in it. Your browser made this clip of one page, without sound. The app does it to your whole screen, with your voice.</p>
+      <p class="gets"><a class="btn main" download href="#">Save the clip</a><button type="button" class="btn again">Record again</button><button type="button" class="btn shut">Close</button></p>
+    </div>
+  </dialog>
+</div>
 
-<section class="pixels wrap" aria-labelledby="h-pixels">
+<div class="deep">
+<section class="pixels" aria-labelledby="h-pixels"><div class="wrap">
   <div class="head">
     <h2 id="h-pixels">Every pixel you have, up to 60 times a second</h2>
-    <p class="lead">Small text stays readable, because Recoon doesn’t shrink the picture. This is a 14-inch MacBook Pro’s screen beside Full HD, to scale.</p>
+    <p class="lead">Recoon saves the screen at its own size, so small text stays sharp. Drag to compare.</p>
   </div>
-  <div class="scale" role="img" aria-label="Two rectangles to scale. Recoon saves 3024 by 1964 pixels. Full HD, 1920 by 1080, covers about a third of that.">
-    <p><b>3024 × 1964</b>what Recoon saves</p>
-    <div><p><b>1920 × 1080</b>Full HD</p></div>
+  <div class="versus">
+    <img src="assets/native.webp" width="620" height="300" loading="lazy" alt="A corner of a MacBook Pro screen at its own size. The small text is sharp.">
+    <img class="low" src="assets/fullhd.webp" width="341" height="165" loading="lazy" alt="The same corner at Full HD. The small text is soft.">
+    <span class="knob needs-js"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6 3 12l6 6M15 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <input class="needs-js" type="range" min="4" max="96" value="50" aria-label="Compare Recoon with Full HD">
   </div>
-</section>
-
-<section class="inout" aria-labelledby="h-inout"><div class="wrap">
-  <h2 id="h-inout">Recoon stays out of its own video</h2>
-  <div>
-    <h3>In the video</h3>
-    <ul>
-      <li>Your whole screen, and the pointer</li>
-      <li>You, wherever you put the rectangle</li>
-      <li>Your voice</li>
-      <li>The sound the computer plays</li>
-    </ul>
-  </div>
-  <div class="out">
-    <h3>Not in the video</h3>
-    <ul>
-      <li>The Recoon window</li>
-      <li>The countdown from three</li>
-      <li>The bar that pauses and stops</li>
-      <li>Anything that happens during a pause</li>
-    </ul>
-    <img class="bar" src="assets/bar.webp" width="400" height="128" loading="lazy" alt="The control bar: 04:12, pause, stop, and move to the Trash.">
-  </div>
-  <div class="keys">
-    <p><kbd>Control</kbd><kbd>Option</kbd><kbd>R</kbd><span>starts and stops</span></p>
-    <p><kbd>Control</kbd><kbd>Option</kbd><kbd>P</kbd><span>pauses</span></p>
-    <p>On Windows, Option is Alt.</p>
-  </div>
+  <p class="tags"><b>3024 × 1964 <span>what Recoon saves on a 14-inch MacBook Pro</span></b><b>1920 × 1080 <span>Full HD</span></b></p>
 </div></section>
 
-<section class="ink" id="proof" aria-labelledby="h-proof"><div class="wrap proof">
-  <div>
-    <h2 id="h-proof">The engine comes with a proof</h2>
-    <p>Recoon’s clock and sound mixer are written in <a href="https://github.com/anthropics/rattle">Rattle</a>, Anthropic’s language for programs that a machine can prove. Its compiler checks that the engine is memory safe, and that three promises always hold. This is one of them: two loud sources can’t distort each other.</p>
-    <p>Rattle builds only for Linux so far. The apps compile the same files with Rust, and the proof doesn’t cover that build or the parts that talk to your camera and screen. Rattle is a research preview.</p>
+<section class="inout" aria-labelledby="h-inout"><div class="wrap">
+  <div class="lists">
+    <h2 id="h-inout">Recoon stays out of its own video</h2>
+    <div>
+      <h3>In the video</h3>
+      <ul><li>Your whole screen</li><li>You, where you put yourself</li><li>Your voice</li><li>The computer’s sound</li></ul>
+    </div>
+    <div>
+      <h3>Not in the video</h3>
+      <ul><li>The Recoon window</li><li>The countdown</li><li>The bar that stops it</li><li>Whatever you did on pause</li></ul>
+    </div>
+    <div class="keys">
+      <p><kbd>Control</kbd><kbd>Option</kbd><kbd>R</kbd><span>starts and stops</span></p>
+      <p><kbd>Control</kbd><kbd>Option</kbd><kbd>P</kbd><span>pauses</span></p>
+    </div>
   </div>
-  <pre tabindex="0" aria-label="The limiter's code, with its contract"><code>/// Proved: it is never above full loudness.
+  <div class="paper"><img class="window" src="assets/window-mac.webp" width="760" height="808" loading="lazy" alt="The Recoon window on a Mac: the screen, camera, microphone, computer sound and frame rate to use, over a red Record button."></div>
+</div></section>
+</div>
+
+<div class="night">
+  <img class="valley" src="assets/night.webp" srcset="assets/night-1200.webp 1200w, assets/night.webp 2400w" sizes="max(100vw, 1900px)" width="2400" height="1500" loading="lazy" alt="">
+  <section class="proof wrap" id="proof" aria-labelledby="h-proof">
+    <div>
+      <h2 id="h-proof">The engine comes with a proof</h2>
+      <p>Recoon’s clock and sound mixer are written in <a href="https://github.com/anthropics/rattle">Rattle</a>, Anthropic’s language for programs that a machine can prove. Its compiler checks that the engine is memory safe, and that three promises always hold. This is one: two loud sources can’t distort each other.</p>
+      <p>Rattle is a research preview and builds only for Linux so far. The app compiles the same files with Rust, and the proof doesn’t cover that build, or the parts that talk to your camera and screen.</p>
+    </div>
+    <pre tabindex="0" aria-label="The limiter's code, with its contract"><code>/// Proved: it is never above full loudness.
 #[total]
 pub fn limit(size: u64) -&gt; u64
     <mark>ensures { result ≤ 8388607 }</mark>
@@ -112,29 +123,29 @@ pub fn limit(size: u64) -&gt; u64
         else { 8388607 }
     }
 }</code></pre>
-</div></section>
-
-<section class="systems wrap" id="download" aria-labelledby="h-download">
-  <h2 id="h-download">Download, open, record</h2>
-  <div class="cols">
-    <div data-os="mac">
+  </section>
+  <section class="get wrap" id="download" aria-labelledby="h-download">
+    <div class="cols two">
+    <h2 id="h-download">Download, open, record</h2>
+    <div>
       <h3>Mac</h3>
-      <a class="btn" data-os="mac" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-mac.dmg"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-mac"/></svg>Download for Mac</a>
+      <a class="btn main" data-os="mac" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-mac.dmg"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-mac"/></svg>Download for Mac</a>
       <p>macOS 15 or later, on Apple silicon. Drag Recoon to Applications.</p>
       <p>Apple hasn’t notarised it, so macOS blocks the first start. Open System Settings, then Privacy &amp; Security, and choose Open Anyway.</p>
     </div>
     <div>
       <h3>Windows and Android</h3>
-      <p>Both are being built. They will be here soon.</p>
+      <p>Both apps are being built now. Their buttons will be right here.</p>
     </div>
-  </div>
-</section>
+    </div>
+  </section>
+</div>
 
 <section class="faq wrap" aria-labelledby="h-faq">
   <h2 id="h-faq">Questions</h2>
   <div>
-    <details><summary>Where do my videos go?</summary><p>Into a Recoon folder inside your videos: Movies on a Mac and on Android, Videos on Windows. Each one is an ordinary MP4 file.</p></details>
-    <details><summary>Does it make a link that I can share, as Loom does?</summary><p>No. Recoon makes a file and leaves it with you. When a recording ends, choose Copy file and paste it into Slack, Mail or a chat. On Android, choose Share.</p></details>
+    <details><summary>Where do my videos go?</summary><p>Into a Recoon folder on your own machine: Movies, then Recoon. Each one is an ordinary MP4 file.</p></details>
+    <details><summary>Does it make a link that I can share, as Loom does?</summary><p>No. Recoon makes a file and leaves it with you. When a recording ends, choose Copy file and paste it into Slack, Mail or a chat.</p></details>
     <details><summary>How large are the files?</summary><p>One recording of ordinary work on a 14-inch MacBook Pro took about 25 MB a minute at 60 frames a second. A screen with a lot of movement takes more.</p></details>
     <details><summary>Which sounds are recorded?</summary><p>Your microphone and what the computer plays, mixed into one track, because most players play only the first track of a file. You can turn off either one.</p></details>
     <details><summary>Is it free?</summary><p>Yes. The source is on GitHub under the MIT licence.</p></details>

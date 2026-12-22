@@ -1,36 +1,37 @@
 /* Recoon by Velofy: colours, type and measures.
-   Three colours from the app's own icon: the red of the record light, ink, and white.
-   Contrast in brackets is against the ground it is used on. */
-@font-face { font-family: 'Rethink Sans'; src: url('fonts/rethink-sans.woff2') format('woff2'); font-weight: 400 800; font-display: swap }
+   The colours are the inks of the artwork: a valley at first light, the same valley at night, and its map in cut paper.
+   Red is the record light and nothing else. Contrast in brackets is on --ink. */
+@font-face { font-family: 'Mona Sans'; src: url('fonts/mona-sans.woff2') format('woff2'); font-weight: 200 900; font-stretch: 75% 125%; font-display: swap }
 @font-face { font-family: 'Commit Mono'; src: url('fonts/commit-mono.woff2') format('woff2'); font-weight: 400; font-display: swap }
-@font-face { font-family: 'Rethink Stand-in'; src: local('Arial'), local('ArialMT'); size-adjust: 99%; ascent-override: 98%; descent-override: 31%; line-gap-override: 0% }
+@font-face { font-family: 'Mona Stand-in'; src: local('Arial'), local('ArialMT'); size-adjust: 104%; ascent-override: 96%; descent-override: 24%; line-gap-override: 0% }
 
 :root {
-  color-scheme: light;
-  --red: #ff4b3e;
-  --red-soft: #ff8176;       /* quiet buttons on red: ink on it is 7.4 */
-  --red-deep: #c4210f;       /* red as text on white: 6.0 */
-  --ink: #15171b;            /* 5.4 on red, 17.9 on white */
-  --ink-soft: #24272d;
-  --white: #ffffff;
-  --grey: #f0f1f3;
-  --line: #d5d8dd;
-  --muted: #535963;          /* 7.0 on white, 6.2 on grey */
-  --on-ink-muted: #b3b9c4;   /* 9.1 on ink */
+  color-scheme: dark;
+  --ink: #061a2c;            /* the near forest */
+  --ink-2: #0c2d43;
+  --ink-3: #1a4a61;
+  --ink-veil: rgb(6 26 44 / .62);
+  --ink-panel: rgb(6 26 44 / .80);
+  --shade: rgb(2 10 20 / .45);
+  --snow: #fdf8ec;           /* 16.5 */
+  --mist: #b4cbd6;           /* 10.4 */
+  --sun: #ffd48f;            /* 12.6 */
+  --mint: #8df0c5;           /* 12.9 */
+  --rec: #ff3b30;            /* the record light */
 
-  --face: 'Rethink Sans', 'Rethink Stand-in', sans-serif;
+  --face: 'Mona Sans', 'Mona Stand-in', sans-serif;
   --code: 'Commit Mono', ui-monospace, Menlo, Consolas, monospace;
 
-  --fs-hero: clamp(2.875rem, 1.1rem + 6.1vw, 6.5rem);
-  --fs-h2: clamp(2.125rem, 1.3rem + 3.4vw, 4.25rem);
-  --fs-h3: clamp(1.375rem, 1.25rem + .5vw, 1.75rem);
-  --fs-lead: clamp(1.1875rem, 1.08rem + .5vw, 1.5rem);
-  --fs-body: 1.125rem;
-  --fs-small: 1rem;
+  --fs-hero: clamp(2.5rem, 1.15rem + 5.2vw, 5.5rem);
+  --fs-h2: clamp(2rem, 1.2rem + 3.1vw, 4rem);
+  --fs-h3: clamp(1.25rem, 1.15rem + .4vw, 1.5rem);
+  --fs-lead: clamp(1.125rem, 1.04rem + .4vw, 1.375rem);
+  --fs-body: 1.0625rem;
+  --fs-small: .9375rem;
 
   --gutter: clamp(1.25rem, 4.5vw, 3.75rem);
-  --wide: 80rem;
+  --wide: 78rem;
   --gap: clamp(2rem, 5vw, 4.5rem);
-  --section: clamp(4.5rem, 10vw, 8.5rem);
+  --section: clamp(5rem, 11vw, 9.5rem);
   --round: 12px;             /* the camera rectangle's own corner */
 }
