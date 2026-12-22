@@ -1,0 +1,8 @@
+<!-- The mark, for the badge. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="28dp" android:height="28dp" android:viewportWidth="100" android:viewportHeight="100">
+  <group >
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M16 22H58C64.600 22 70 27.400 70 34V66C70 72.600 64.600 78 58 78H16C9.400 78 4 72.600 4 66V34C4 27.400 9.400 22 16 22ZM17 51C14.800 51 13 52.800 13 55V65C13 67.200 14.800 69 17 69H34C36.200 69 38 67.200 38 65V55C38 52.800 36.200 51 34 51Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M76 42.500L89.500 32.800C92.300 30.800 96 32.800 96 36.200V63.800C96 67.200 92.300 69.200 89.500 67.200L76 57.500Z"/>
+    <path android:fillColor="#FF3B30" android:pathData="M17 51H34A4 4 0 0 1 38 55V65A4 4 0 0 1 34 69H17A4 4 0 0 1 13 65V55A4 4 0 0 1 17 51Z"/>
+  </group>
+</vector>

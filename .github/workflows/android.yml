@@ -1,0 +1,96 @@
+name: Android
+on:
+  push:
+    branches: [android]
+  workflow_call:
+    secrets:
+      ANDROID_KEYSTORE: { required: false }
+      ANDROID_KEYSTORE_PASS: { required: false }
+permissions:
+  contents: read
+concurrency:
+  group: android-${{ github.ref }}-${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: (cd core && cargo test --quiet)
+      - name: Package
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KEY" ]; then
+            base64 -d <<< "$KEY" > "$RUNNER_TEMP/key.p12" && export KEYSTORE="$RUNNER_TEMP/key.p12"
+          else
+            echo "::warning::There is no ANDROID_KEYSTORE secret, so this APK is signed with a key that is thrown away. No later version can update it."
+          fi
+          tools/package-android.sh signal
+          rm -f "$RUNNER_TEMP/key.p12"
+          sha256sum dist/Recoon-android.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: dist/Recoon-android.apk }
+      - uses: actions/upload-artifact@v4
+        with: { name: android-signal, path: build/Signal.apk, retention-days: 7 }
+
+  try:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 29, target: default, profile: pixel_2 }
+          - { api: 34, target: default, profile: pixel_2 }
+          - { api: 35, target: default, profile: pixel_6 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: android, path: dist }
+      - uses: actions/download-artifact@v4
+        with: { name: android-signal, path: build }
+      - name: Tools for the test, with a second try because the package server sometimes stands still
+        run: |
+          get() { sudo timeout 240 apt-get -q -o Acquire::http::Timeout=20 -o DPkg::Lock::Timeout=60 "$@"; }
+          for try in 1 2 3; do
+            get update && get install -y --no-install-recommends ffmpeg python3-numpy python3-grpcio && exit 0
+            sudo dpkg --configure -a
+          done
+          exit 1
+      - name: A voice for the microphone
+        run: nohup /usr/bin/python3 tools/speak-android.py > voice.txt 2>&1 &
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          API: ${{ matrix.api }}
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: ${{ matrix.target }}
+          profile: ${{ matrix.profile }}
+          cores: 4
+          ram-size: 4096M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front emulated -grpc 8554
+          script: /usr/bin/python3 tools/shoot-android.py
+      - run: tail -20 voice.txt
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "shot-android-${{ matrix.api }}", path: "shots/*.png" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "video-android-${{ matrix.api }}", path: "videos/*.mp4", retention-days: 7 }
+
+  pictures:
+    needs: try
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/upload-artifact/merge@v4
+        with: { name: shot-android, pattern: shot-android-*, delete-merged: true }

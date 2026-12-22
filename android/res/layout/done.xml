@@ -1,0 +1,28 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/ground" android:orientation="vertical">
+  <FrameLayout android:id="@+id/stage" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_margin="16dp">
+    <VideoView android:id="@+id/video" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:visibility="invisible"/>
+    <ImageView android:id="@+id/picture" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_gravity="center"
+        android:scaleType="fitCenter" android:importantForAccessibility="no"/>
+    <ImageButton android:id="@+id/play" android:layout_width="72dp" android:layout_height="72dp" android:layout_gravity="center"
+        android:background="@drawable/play_circle" android:contentDescription="@string/play"/>
+    <TextView android:id="@+id/saving" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center"
+        android:text="@string/saving" android:textSize="18sp" android:textColor="@color/soft" android:accessibilityLiveRegion="polite"/>
+  </FrameLayout>
+  <LinearLayout android:id="@+id/foot" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+      android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingBottom="12dp">
+    <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="17sp" android:textStyle="bold" android:textColor="@color/ink" android:accessibilityHeading="true"/>
+    <TextView android:id="@+id/why" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+        android:textSize="14sp" android:textColor="@color/soft"/>
+    <TextView android:id="@+id/note" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:textSize="14sp" android:textColor="@color/ink"/>
+    <LinearLayout android:id="@+id/buttons" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp">
+      <Button android:id="@+id/delete" style="@style/Push" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/delete"/>
+      <Button android:id="@+id/share" style="@style/Push" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="10dp"
+          android:background="@drawable/button_ink" android:textColor="@color/ground" android:text="@string/share"/>
+    </LinearLayout>
+    <Button android:id="@+id/back" style="@style/Push" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        android:background="@drawable/row" android:text="@string/back"/>
+  </LinearLayout>
+</LinearLayout>

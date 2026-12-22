@@ -1,0 +1,13 @@
+<resources>
+  <color name="ground">#121317</color>
+  <color name="card">#1E2026</color>
+  <color name="well">#2B2E36</color>
+  <color name="raised">#4A4E59</color>
+  <color name="line">#24FFFFFF</color>
+  <color name="ink">#F4F4F6</color>
+  <color name="soft">#A3A7B2</color>
+  <color name="notice">#3A3115</color>
+  <color name="wrong">#FF8078</color>
+  <color name="on">#2DB04F</color>
+  <color name="off">#4A4E59</color>
+</resources>
