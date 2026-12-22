@@ -18,6 +18,8 @@ const RATE: u32 = recoon_core::mixer::RATE as u32;
 pub struct Engine {
     pub timeline: Timeline,
     pub mixer: Mixer,
+    /// How many sound frames each source has sent, by its place in the mixer.
+    pub heard: [u64; 2],
 }
 
 /// What to listen to. Each has its own place in the mixer.
@@ -46,6 +48,7 @@ pub fn listen(source: Source, engine: Arc<Mutex<Engine>>, stop: Arc<AtomicBool>)
         let Some(t) = engine.timeline.map(time) else { return };
         let (samples, at) = follow.fit(samples, clock::sound_frame(t));
         engine.mixer.add(source.place(), &samples, at);
+        engine.heard[source.place()] += samples.len() as u64 / 2;
     };
     if source == Source::Beep {
         return beep(&mut deliver, &stop);

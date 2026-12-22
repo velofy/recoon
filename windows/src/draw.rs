@@ -310,10 +310,12 @@ impl Canvas<'_> {
 
     /// Pixels (blue, green, red, alpha) stretched over `r`, with round corners.
     pub fn image(&self, r: Rect, pixels: &[u8], width: u32, height: u32, radius: f32) {
+        // On whole pixels, so that a picture made for this size stays as sharp as it is.
+        let snap = |v: f32| (v * self.scale).round() / self.scale;
+        let r = Rect::new(snap(r.x), snap(r.y), snap(r.w), snap(r.h));
         let draw = || unsafe {
             let bitmap = self.context.CreateBitmap(D2D_SIZE_U { width, height }, Some(pixels.as_ptr().cast()), width * 4, &properties(96.0))?;
             let brush = self.context.CreateBitmapBrush(&bitmap, None, None)?;
-            brush.SetInterpolationMode1(D2D1_INTERPOLATION_MODE_HIGH_QUALITY_CUBIC);
             brush.SetTransform(&Matrix3x2 { M11: r.w / width as f32, M12: 0.0, M21: 0.0, M22: r.h / height as f32, M31: r.x, M32: r.y });
             self.context.FillRoundedRectangle(&r.rounded(radius), &brush);
             Ok::<_, windows::core::Error>(())

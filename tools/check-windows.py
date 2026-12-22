@@ -57,7 +57,8 @@ class Video:
         check(len(self.times) == self.frames, f"{len(self.times)} frames, Recoon said {self.frames}, {self.dropped} dropped")
         gaps = [b - a for a, b in zip(self.times, self.times[1:])]
         check(min(gaps) > 0 and max(gaps) < 1.2 and self.times[0] == 0, f"between frames: {min(gaps) * 1000:.1f} to {max(gaps) * 1000:.1f} ms")
-        bad = subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", self.path, "-f", "null", "-"], capture_output=True, text=True)
+        bad = subprocess.run(["ffmpeg", "-v", "error", "-xerror", "-i", self.path, "-fps_mode", "passthrough", "-enc_time_base", "1/90000",
+                              "-f", "null", "-"], capture_output=True, text=True)
         check(bad.returncode == 0 and not bad.stderr, "decodes from end to end" + bad.stderr[:300])
         data, at, order = open(self.path, "rb"), 0, []
         while head := data.read(8):
@@ -135,7 +136,7 @@ RED = (255, 59, 48)
 
 plain = Video("plain")
 plain.basics(5)
-check(plain.frames < 60, "a still screen gets few frames")
+check(5 <= plain.frames < 60, f"a still screen gets few frames: {plain.frames}")
 plain.frame(2)
 
 pause = Video("pause")

@@ -13,6 +13,10 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace Native -Name Keys -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, System.UIntPtr extra);
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, System.UIntPtr extra);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern System.IntPtr FindWindowW(string name, string title);
+[DllImport("user32.dll")] public static extern bool GetWindowRect(System.IntPtr window, int[] r);
 '@
 [Native.Keys]::SetProcessDPIAware() | Out-Null
 
@@ -27,6 +31,14 @@ function Press($letter) {
     $keys = 0x11, 0x12, [byte][char]$letter
     foreach ($k in $keys) { [Native.Keys]::keybd_event($k, 0, 0, [UIntPtr]::Zero) }
     foreach ($k in $keys) { [Native.Keys]::keybd_event($k, 0, 2, [UIntPtr]::Zero) }
+}
+
+function Click($x, $y) {
+    [Native.Keys]::SetCursorPos($x, $y) | Out-Null
+    Start-Sleep -Milliseconds 300
+    [Native.Keys]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+    [Native.Keys]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 700
 }
 
 # Every window, drawn by the app itself at 100% and 200%.
@@ -47,10 +59,25 @@ New-Item -Force $theme | Out-Null
 foreach ($light in 0, 1) {
     Set-ItemProperty $theme AppsUseLightTheme $light -Type DWord
     $p = Start-Process $exe -PassThru
-    Start-Sleep 4
+    Start-Sleep 3
     Shoot "screen-$(if ($light) { 'light' } else { 'dark' })"
+    # The list of frame rates, near the bottom right.
+    $r = New-Object int[] 4
+    [Native.Keys]::GetWindowRect([Native.Keys]::FindWindowW("Recoon", "Recoon"), $r) | Out-Null
+    Click ($r[2] - 78) ($r[3] - 114)
+    Shoot "screen-menu-$(if ($light) { 'light' } else { 'dark' })"
+    [Native.Keys]::keybd_event(0x1B, 0, 0, [UIntPtr]::Zero); [Native.Keys]::keybd_event(0x1B, 0, 2, [UIntPtr]::Zero)
+    Start-Sleep 1
     if (!$light) { taskkill /pid $p.Id | Out-Null; if (!$p.WaitForExit(5000)) { throw "Recoon did not close" } }
 }
+
+# The countdown and the bar where they are, which a normal recording leaves out of every picture.
+$q = Start-Process $exe "--selftest 3 shots/seen.mp4 --test-camera --show-all" -PassThru -RedirectStandardOutput shots/log.txt
+Start-Sleep 3
+Shoot "screen-countdown"
+Start-Sleep 3
+Shoot "screen-bar"
+$q.WaitForExit(20000) | Out-Null
 
 # With the shortcuts: record, pause for two seconds, go on, stop.
 Press R; Start-Sleep 7

@@ -121,8 +121,8 @@ pub fn step(app: &mut App) {
 
 pub fn finished(app: &mut App, recording: &std::result::Result<Recording, String>) {
     match recording {
-        Ok(r) => say(&format!("ok {}x{} {:.2}s frames={} dropped={} encoder=\"{}\" device=\"{}\"",
-                              r.width, r.height, r.seconds, r.frames, r.dropped, r.encoding.name(), r.adapter)),
+        Ok(r) => say(&format!("ok {}x{} {:.2}s frames={} dropped={} encoder=\"{}\" device=\"{}\" computer={} microphone={}",
+                              r.width, r.height, r.seconds, r.frames, r.dropped, r.encoding.name(), r.adapter, r.heard[0], r.heard[1])),
         Err(why) => {
             say(&format!("failed: {why}"));
             EXIT.store(1, Ordering::Relaxed);
@@ -136,7 +136,7 @@ fn draw(app: &mut App, folder: &std::path::Path) {
     let _ = std::fs::create_dir_all(folder);
     let encoding = Encoding { width: 3840, height: 2160, hevc: false, hardware: true, bits_per_second: 0 };
     let recording = Recording {
-        path: PathBuf::new(), seconds: 83.0, width: 3840, height: 2160, frames: 0, dropped: 0, encoding, adapter: String::new(),
+        path: PathBuf::new(), seconds: 83.0, width: 3840, height: 2160, frames: 0, dropped: 0, encoding, adapter: String::new(), heard: [0; 2],
     };
     for (dark, mode) in [(false, "light"), (true, "dark")] {
         app.set_dark(dark);

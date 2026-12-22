@@ -66,6 +66,11 @@ impl Theme {
         }
     }
 
+    /// The colour of a problem in words.
+    fn problem(&self) -> Colour {
+        colour(if self.dark { 0xFF8078 } else { 0xC42B1C }, 1.0)
+    }
+
     /// The window's background as Windows wants it: 0x00BBGGRR.
     pub fn caption(&self) -> u32 {
         if self.dark { 0x202020 } else { 0xF3F3F3 }
@@ -349,7 +354,7 @@ pub fn main(ui: &mut Ui, m: &Main) -> f32 {
     if let Some(problem) = m.problem {
         let h = ui.graphics.measure(problem, BODY, Some(wide - 30.0)).1;
         ui.draw(|c, t| {
-            let red = colour(if t.dark { 0xFF8078 } else { 0xC42B1C }, 1.0);
+            let red = t.problem();
             c.icon(Rect::new(EDGE + 2.0, y, 20.0, 20.0), glyph::WARNING, 15.0, red);
             c.paragraph(Rect::new(EDGE + 30.0, y, wide - 30.0, h), problem, BODY, red);
         });
@@ -455,6 +460,7 @@ pub fn countdown(ui: &mut Ui, number: u32) {
 pub struct Finished<'a> {
     pub name: &'a str,
     pub details: &'a str,
+    pub warning: bool,
     pub picture: Option<(&'a [u8], u32, u32)>,
     /// The size that the picture has, at 96 dots an inch.
     pub size: (f32, f32),
@@ -492,7 +498,7 @@ pub fn finished(ui: &mut Ui, f: &Finished) -> f32 {
         c.icon(r, glyph::RECYCLE, 15.0, t.text);
         let w = r.x - 28.0;
         c.text(Rect::new(16.0, top + 14.0, w, 20.0), f.name, STRONG, t.text, Align::Left);
-        c.text(Rect::new(16.0, top + 35.0, w, 18.0), f.details, SMALL, t.quiet, Align::Left);
+        c.text(Rect::new(16.0, top + 35.0, w, 18.0), f.details, SMALL, if f.warning { t.problem() } else { t.quiet }, Align::Left);
     });
     ui.ring(r, 5.0, Id::Recycle);
     ui.press(r, Id::Recycle);

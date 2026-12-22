@@ -31,7 +31,10 @@ function Record($name, $seconds, $more) {
     if ($p.ExitCode) { throw "$name ended with $($p.ExitCode)" }
 }
 
+# With nothing on the screen that moves.
+(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 1
 Record plain 5 ""
+(New-Object -ComObject Shell.Application).UndoMinimizeAll()
 Record pause 6 "--test-camera --beep --pause"
 Record all 3 "--test-camera --show-all"
 

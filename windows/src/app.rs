@@ -243,6 +243,8 @@ struct Done {
     recording: Recording,
     name: String,
     details: String,
+    /// The details are something that went wrong.
+    warning: bool,
     picture: Option<Picture>,
     copied: bool,
 }
@@ -274,6 +276,10 @@ pub struct App {
     quitting: bool,
     /// The capture ended before the app heard that it had begun.
     interrupted: bool,
+    /// The last words of the icon by the clock.
+    told: String,
+    /// This recording has a microphone.
+    listening: bool,
     pub test: Option<Test>,
 }
 
@@ -328,7 +334,11 @@ impl App {
             Event::Timer(COUNT) => self.count(),
             Event::Timer(TICK) => {
                 self.paint(Kind::Bar);
-                self.tray(NIM_MODIFY);
+                let tip = self.tip();
+                if tip != self.told {
+                    self.told = tip;
+                    self.tray(NIM_MODIFY);
+                }
             }
             Event::Timer(LOOK_AGAIN) => {
                 self.stop_timer(LOOK_AGAIN);
@@ -401,6 +411,7 @@ impl App {
                 view::finished(ui, &view::Finished {
                     name: &d.name,
                     details: &d.details,
+                    warning: d.warning,
                     picture: pixels.as_ref().map(|(b, w, h)| (b.as_slice(), *w, *h)),
                     size: fit(d.recording.width, d.recording.height),
                     copied: d.copied,
@@ -674,15 +685,16 @@ impl App {
             hIcon: icon(unsafe { GetSystemMetrics(SM_CXSMICON) }),
             ..Default::default()
         };
-        let tip = match &self.recorder {
-            Some(r) => format!("Recoon {}", clock::text(r.elapsed())),
-            None => "Recoon".into(),
-        };
-        for (to, from) in data.szTip.iter_mut().zip(tip.encode_utf16()) {
+        for (to, from) in data.szTip.iter_mut().zip(self.tip().encode_utf16()) {
             *to = from;
         }
         let _ = unsafe { Shell_NotifyIconW(what, &data) };
         let _ = unsafe { DestroyIcon(data.hIcon) };
+    }
+
+    /// What the icon says when the mouse is over it.
+    fn tip(&self) -> String {
+        self.recorder.as_ref().map_or("Recoon".into(), |r| format!("Recoon {}", clock::text(r.elapsed())))
     }
 
     fn tray_menu(&self) -> Option<Popup> {
@@ -996,6 +1008,7 @@ impl App {
         {
             sources.push(Source::Microphone(device.id.clone()));
         }
+        self.listening = sources.iter().any(|s| matches!(s, Source::Microphone(_)));
         let options = Options { screen, output, fps: s.fps, sources, encoding };
         std::thread::spawn(move || post(Event::Started(Recorder::start(options, || post(Event::Interrupted)))));
     }
@@ -1056,9 +1069,15 @@ impl App {
             }
             Ok(r) if !self.quitting => {
                 let size = std::fs::metadata(&r.path).map_or(0, |m| m.len());
+                let silent = self.listening && r.heard[1] == 0;
                 self.done = Some(Done {
                     name: r.path.file_stem().unwrap_or_default().to_string_lossy().into(),
-                    details: format!("{}, {} × {}, {}", clock::text(r.seconds), r.width, r.height, bytes(size)),
+                    details: if silent {
+                        "The microphone sent no sound.".into()
+                    } else {
+                        format!("{}, {} × {}, {}", clock::text(r.seconds), r.width, r.height, bytes(size))
+                    },
+                    warning: silent,
                     recording: r,
                     picture,
                     copied: false,
@@ -1317,6 +1336,8 @@ pub fn run(test: Option<Test>) -> Result<()> {
             done: None,
             quitting: false,
             interrupted: false,
+            told: String::new(),
+            listening: false,
             test,
         };
         for kind in [Kind::Bar, Kind::Countdown] {
@@ -1459,6 +1480,7 @@ pub fn sample(app: &mut App, recording: Recording, size: Size, trouble: bool) {
     app.done = Some(Done {
         name: "Recoon 2026-12-23 at 14.05.09".into(),
         details: format!("{}, {} × {}, 48.2 MB", clock::text(recording.seconds), recording.width, recording.height),
+        warning: false,
         picture: app.camera.as_ref().and_then(Camera::newest),
         recording,
         copied: false,

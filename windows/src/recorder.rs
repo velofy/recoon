@@ -63,6 +63,8 @@ pub struct Recording {
     pub dropped: u32,
     pub encoding: Encoding,
     pub adapter: String,
+    /// Sound frames that came from the computer and from the microphone.
+    pub heard: [u64; 2],
 }
 
 struct Shared {
@@ -83,7 +85,7 @@ impl Recorder {
     /// Returns once the capture runs. `interrupted` is called from another thread when recording
     /// cannot go on, for example because the display went away. `stop` still saves the video.
     pub fn start(options: Options, interrupted: impl Fn() + Send + Sync + 'static) -> std::result::Result<Recorder, String> {
-        let engine = Arc::new(Mutex::new(Engine { timeline: Timeline::new(), mixer: Mixer::new(2) }));
+        let engine = Arc::new(Mutex::new(Engine { timeline: Timeline::new(), mixer: Mixer::new(2), heard: [0; 2] }));
         let wake = Event::new().map_err(|e| e.message())?;
         let shared = Arc::new(Shared { engine: engine.clone(), end: AtomicU64::new(0), wake });
         let quiet = Arc::new(AtomicBool::new(false));
@@ -267,7 +269,7 @@ fn record(options: Options, shared: &Arc<Shared>, ready: mpsc::Sender<std::resul
     match finished {
         Ok(Some((length, extra))) => Ok(Recording {
             path: options.output, seconds: length as f64 / SECOND as f64, width: encoding.width, height: encoding.height,
-            frames: frames + extra, dropped, encoding, adapter,
+            frames: frames + extra, dropped, encoding, adapter, heard: shared.engine.lock().unwrap().heard,
         }),
         Ok(None) => {
             let _ = std::fs::remove_file(&options.output);
@@ -395,23 +397,29 @@ impl Tape<'_> {
         let Some(last) = self.last else { return Ok(None) };
         let before = self.frames;
         let length = self.shared.engine.lock().unwrap().timeline.elapsed(end).max(last + self.step);
-        // The screen sends pictures only when it changes. Hold the last one to the end.
-        if length > last + 2 * self.step && self.converter.has_picture() {
-            while !self.converter.is_idle() {
-                self.collect(true)?;
+        // If the graphics card or the disk failed, the file is completed with what it has.
+        let mut rest = || {
+            self.empty()?;
+            // The screen sends pictures only when it changes. Hold the last one to the end.
+            if length > last + 2 * self.step && self.converter.has_picture() {
+                self.converter.submit(length - self.step);
+                self.empty()?;
+                self.frames += 1;
             }
-            self.converter.submit(length - self.step);
-            self.frames += 1;
-        }
-        while !self.converter.is_idle() {
-            self.collect(true)?;
-        }
-        if self.sound {
-            self.write_sound(clock::sound_frame(length))?;
-        }
+            if self.sound { self.write_sound(clock::sound_frame(length)) } else { Ok(()) }
+        };
+        let _ = rest();
         let added = self.frames - before;
         self.writer.finish()?;
         Ok(Some((length, added)))
+    }
+
+    /// Waits for every picture that is still on its way.
+    fn empty(&mut self) -> Result<()> {
+        while !self.converter.is_idle() {
+            self.collect(true)?;
+        }
+        Ok(())
     }
 }
 

@@ -4,6 +4,14 @@ New-Item -ItemType Directory -Force videos | Out-Null
 $exe = (Resolve-Path Recoon-windows-x64.exe).Path
 Get-CimInstance Win32_SoundDevice | Format-Table Name, Status | Out-String | Write-Host
 
+# Windows Server keeps desktop apps from the microphone until someone allows it.
+$microphone = "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
+foreach ($key in $microphone, "$microphone\NonPackaged", $microphone.Replace("HKCU", "HKLM")) {
+    New-Item -Force $key | Out-Null
+    Set-ItemProperty $key Value Allow
+}
+Get-PnpDevice -Class AudioEndpoint | Format-Table Status, FriendlyName | Out-String | Write-Host
+
 # A tone of 300 ms: 48 kHz, 16 bit, one channel.
 $rate = 48000; $count = [int]($rate * 0.3)
 $w = New-Object IO.BinaryWriter ([IO.File]::Create("$pwd/beep.wav"))
