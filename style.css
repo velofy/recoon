@@ -21,6 +21,7 @@ html:not(.js) .needs-js { display: none }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; min-height: 3.25rem; padding: .5rem 1.5rem; border: 0; border-radius: 99px; background: var(--ink-veil); color: var(--snow); font-weight: 650; text-decoration: none; white-space: nowrap; transition: transform .25s cubic-bezier(.16, 1, .3, 1), background-color .2s }
 .btn svg { flex: none }
 .btn.main, html[data-os=mac] .btn[data-os=mac], html[data-os=win] .btn[data-os=win], html[data-os=android] .btn[data-os=android] { background: var(--snow); color: var(--ink) }
+.btn:disabled, .cam button:disabled { opacity: .6; cursor: default }
 .btn:active { transform: scale(.97) }
 @media (hover: hover) {
   .btn:hover { transform: translateY(-2px); background: var(--ink) }
@@ -36,6 +37,7 @@ html:not(.js) .needs-js { display: none }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.25rem; font-weight: 600 }
 .top a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none }
 .brand { gap: .6rem; font-size: 1.375rem; font-weight: 800; font-stretch: 112%; letter-spacing: -.02em }
+.brand svg { flex: none }
 .top nav { display: flex; gap: clamp(1rem, 2.4vw, 2rem) }
 .top nav a:hover, .foot nav a:hover { text-decoration: underline }
 .hero { display: grid; justify-items: center; text-align: center; gap: 1.25rem; padding-top: clamp(1rem, 4svh, 3rem) }
@@ -50,7 +52,7 @@ html:not(.js) .needs-js { display: none }
 .cam .idle { display: grid; place-content: center; justify-items: center; gap: .625rem; height: 100% }
 .cam .idle button { min-height: 2.75rem; padding: .25rem 1.1rem; border: 0; border-radius: 99px; background: var(--snow); color: var(--ink); font-size: var(--fs-small); font-weight: 650 }
 .cam .idle button:hover { background: var(--sun) }
-.hint { max-width: 17rem; padding: .5rem .875rem; border-radius: var(--round); background: var(--ink-veil); font-size: var(--fs-small); font-weight: 550; line-height: 1.4 }
+.hint { flex: none; max-width: 17rem; padding: .5rem .875rem; border-radius: var(--round); background: var(--ink-veil); font-size: var(--fs-small); font-weight: 550; line-height: 1.4 }
 
 /* The app's own bar, which never shows in a video */
 .dock { position: sticky; bottom: 1.25rem; z-index: 4; display: flex; justify-content: center; padding: 0 var(--gutter) 1.25rem; pointer-events: none }
@@ -65,7 +67,7 @@ html:not(.js) .needs-js { display: none }
 .rec .wait { display: none; padding: 0 1.25rem }
 .rec[data-state=count] .wait { display: block }
 .rec[data-state=paused] .time i { background: var(--mist) }
-.count { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; font-size: clamp(9rem, 30vmin, 20rem); font-weight: 900; font-stretch: 125%; line-height: 1; pointer-events: none; text-shadow: 0 .04em .16em var(--shade) }
+.count { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; font-size: clamp(9rem, 30vmin, 20rem); font-weight: 900; font-stretch: 125%; line-height: 1; font-variant-numeric: tabular-nums; pointer-events: none; text-shadow: 0 .04em .16em var(--shade) }
 .count:empty { display: none }
 @keyframes light { 50% { opacity: .35 } }
 @keyframes tick { from { opacity: 0; scale: 1.25 } }
@@ -107,7 +109,7 @@ kbd { display: inline-block; min-width: 2.2em; margin-right: .3rem; padding: .16
 
 /* The proof, and then the night */
 .night { position: relative; isolation: isolate; background: var(--ink) }
-.valley { position: absolute; z-index: -1; inset: auto 0 0; width: 100%; height: min(100%, 80rem); object-fit: cover; object-position: 50% 100%; -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%) }
+.valley { position: absolute; z-index: -1; inset: auto 0 0; width: 100%; height: min(100%, 80rem); object-fit: cover; object-position: 50% 100%; -webkit-mask-image: linear-gradient(transparent, var(--ink) 34%); mask-image: linear-gradient(transparent, var(--ink) 34%) }
 .proof { display: grid; gap: 2.5rem var(--gap); align-items: center; padding-block: var(--section) }
 .proof p { margin-top: 1.25rem; max-width: 62ch; color: var(--mist) }
 .proof p a { color: var(--snow) }
@@ -160,11 +162,13 @@ kbd { display: inline-block; min-width: 2.2em; margin-right: .3rem; padding: .16
   .cam { --cam: 200px }
   .top nav a:first-child { display: none }
   .corner { flex-wrap: wrap; gap: .625rem }
+  .hint { max-width: 100% }
   .dock { position: static }
   .clip video { max-height: 42svh }
   .deep { background: var(--ink) }
   .tags { flex-direction: column; gap: .25rem }
 }
+@media (max-width: 22.5em) { .top nav a:nth-child(2) { display: none } }
 @media (max-width: 30em) { .hero .gets { width: 100% } .hero .gets .btn { flex: 1 1 100% } .hint { max-width: 100% } }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto }
