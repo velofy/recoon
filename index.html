@@ -6,12 +6,12 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Recoon by Velofy: record your screen, with you in the corner</title>
-<meta name="description" content="Record your whole screen at full resolution, with your webcam in a small rectangle you can drag anywhere. Free and open source, for Mac.">
+<meta name="description" content="Record your whole screen at full resolution, with your webcam in a small rectangle you can drag anywhere. Free and open source, for Mac and Windows.">
 <link rel="canonical" href="https://recoon.velofy.co/">
 <meta name="author" content="Velofy">
 <meta name="theme-color" content="#0b1f52">
 <meta property="og:title" content="Recoon: your screen, with you in the corner">
-<meta property="og:description" content="Record your whole screen at full resolution, with your webcam in a small rectangle you can drag anywhere. Free and open source, for Mac.">
+<meta property="og:description" content="Record your whole screen at full resolution, with your webcam in a small rectangle you can drag anywhere. Free and open source, for Mac and Windows.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Recoon by Velofy"><meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://recoon.velofy.co/">
 <meta property="og:image" content="https://recoon.velofy.co/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Your screen, with you in the corner. A mountain lake at first light, with a small camera rectangle over it.">
@@ -42,7 +42,8 @@
     <h1>Your screen, with you in&nbsp;the&nbsp;corner</h1>
     <p class="lead">Recoon records your whole screen at full resolution, with your webcam in a small rectangle. It’s free, and nothing is uploaded.</p>
     <p class="gets">
-      <a class="btn main" data-os="mac" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-mac.dmg"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-mac"/></svg>Download for Mac</a>
+      <a class="btn" data-os="mac" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-mac.dmg"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-mac"/></svg>Download for Mac</a>
+      <a class="btn" data-os="win" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-windows-x64.exe"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-win"/></svg>Download for Windows</a>
     </p>
   </main>
   <div class="corner needs-js">
@@ -95,7 +96,7 @@
     </div>
     <div class="keys">
       <p><kbd>Control</kbd><kbd>Option</kbd><kbd>R</kbd><span>starts and stops</span></p>
-      <p><kbd>Control</kbd><kbd>Option</kbd><kbd>P</kbd><span>pauses</span></p>
+      <p><kbd>Control</kbd><kbd>Option</kbd><kbd>P</kbd><span>pauses</span></p><p>On Windows, Option is Alt.</p>
     </div>
   </div>
   <div class="paper"><img class="window" src="assets/window-mac.webp" width="760" height="808" loading="lazy" alt="The Recoon window on a Mac: the screen, camera, microphone, computer sound and frame rate to use, over a red Record button."></div>
@@ -108,7 +109,7 @@
     <div>
       <h2 id="h-proof">The engine comes with a proof</h2>
       <p>Recoon’s clock and sound mixer are written in <a href="https://github.com/anthropics/rattle">Rattle</a>, Anthropic’s language for programs that a machine can prove. Its compiler checks that the engine is memory safe, and that three promises always hold. This is one: two loud sources can’t distort each other.</p>
-      <p>Rattle is a research preview and builds only for Linux so far. The app compiles the same files with Rust, and the proof doesn’t cover that build, or the parts that talk to your camera and screen.</p>
+      <p>Rattle is a research preview and builds only for Linux so far. The apps compile the same files with Rust, and the proof doesn’t cover that build, or the parts that talk to your camera and screen.</p>
     </div>
     <pre tabindex="0" aria-label="The limiter's code, with its contract"><code>/// Proved: it is never above full loudness.
 #[total]
@@ -125,17 +126,24 @@ pub fn limit(size: u64) -&gt; u64
 }</code></pre>
   </section>
   <section class="get wrap" id="download" aria-labelledby="h-download">
-    <div class="cols two">
+    <div class="cols">
     <h2 id="h-download">Download, open, record</h2>
     <div>
       <h3>Mac</h3>
-      <a class="btn main" data-os="mac" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-mac.dmg"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-mac"/></svg>Download for Mac</a>
+      <a class="btn" data-os="mac" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-mac.dmg"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-mac"/></svg>Download for Mac</a>
       <p>macOS 15 or later, on Apple silicon. Drag Recoon to Applications.</p>
       <p>Apple hasn’t notarised it, so macOS blocks the first start. Open System Settings, then Privacy &amp; Security, and choose Open Anyway.</p>
     </div>
     <div>
-      <h3>Windows and Android</h3>
-      <p>Both apps are being built now. Their buttons will be right here.</p>
+      <h3>Windows</h3>
+      <a class="btn" data-os="win" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-windows-x64.exe"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-win"/></svg>Download for Windows</a>
+      <p>Windows 10 version 2004 or later, 64-bit. There is nothing to install: open the file.</p>
+      <p>It isn’t signed, so SmartScreen warns the first time. Choose More info, then Run anyway.</p>
+      <p>This is its first version. The computer’s sound and real webcams still need a test on a real PC.</p>
+    </div>
+    <div>
+      <h3>Android</h3>
+      <p>It’s being built and tested now. Its button will be right here.</p>
     </div>
     </div>
   </section>
@@ -144,7 +152,7 @@ pub fn limit(size: u64) -&gt; u64
 <section class="faq wrap" aria-labelledby="h-faq">
   <h2 id="h-faq">Questions</h2>
   <div>
-    <details><summary>Where do my videos go?</summary><p>Into a Recoon folder on your own machine: Movies, then Recoon. Each one is an ordinary MP4 file.</p></details>
+    <details><summary>Where do my videos go?</summary><p>Into a Recoon folder on your own machine, in Movies on a Mac, and in Videos on Windows. Each one is an ordinary MP4 file.</p></details>
     <details><summary>Does it make a link that I can share, as Loom does?</summary><p>No. Recoon makes a file and leaves it with you. When a recording ends, choose Copy file and paste it into Slack, Mail or a chat.</p></details>
     <details><summary>How large are the files?</summary><p>One recording of ordinary work on a 14-inch MacBook Pro took about 25 MB a minute at 60 frames a second. A screen with a lot of movement takes more.</p></details>
     <details><summary>Which sounds are recorded?</summary><p>Your microphone and what the computer plays, mixed into one track, because most players play only the first track of a file. You can turn off either one.</p></details>
