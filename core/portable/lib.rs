@@ -1,5 +1,6 @@
-//! The door between the Mac app and the engine. The engine is the `.rt` files, unchanged.
-//! This file only turns C pointers into slices, which the Rattle dialect does not allow.
+//! The door between the apps and the engine. The engine is the `.rt` files, unchanged.
+//! The Mac app comes in through the C functions below, which only turn C pointers into slices,
+//! because the Rattle dialect does not allow that. The Windows app is Rust and uses the modules.
 #![allow(dead_code)]
 
 mod kernel {
@@ -8,11 +9,11 @@ mod kernel {
 #[path = "../src/checks.rt"]
 mod checks;
 #[path = "../src/mixer.rt"]
-mod mixer;
+pub mod mixer;
 #[path = "../src/picture.rt"]
-mod picture;
+pub mod picture;
 #[path = "../src/timeline.rt"]
-mod timeline;
+pub mod timeline;
 
 pub struct Engine {
     timeline: timeline::Timeline,

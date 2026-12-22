@@ -3,3 +3,4 @@ dist/
 core/target/
 core/build/
 .DS_Store
+windows/target/
