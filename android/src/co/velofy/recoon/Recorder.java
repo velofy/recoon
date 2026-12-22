@@ -57,6 +57,7 @@ final class Recorder {
     /** Ends the video at clock time {@code end}. It takes a moment, so not on the main thread. */
     void stop(long end) throws IOException {
         try {
+            if (sound != null) sound.until(engine.elapsed(end));
             long length = picture.finish(end);
             if (sound != null) sound.finish(length);
         } catch (IOException e) {

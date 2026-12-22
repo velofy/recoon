@@ -63,6 +63,8 @@ final class Picture {
     private Thread writer;
     private volatile boolean ending;
     private int track = -1, kept;
+    /** The time in the video of the newest picture that the encoder gave back, in microseconds. */
+    private volatile long done = -1;
     private volatile long length;
 
     // What follows is touched only on `thread`.
@@ -78,6 +80,8 @@ final class Picture {
     private boolean seen, fresh;
     private long last = -1, due, keyDue = KEYS;
     private int frames;
+    /** When the last three pictures were drawn, in the video's time. */
+    private final long[] drawn = {-1, -1, -1};
 
     Picture(Engine engine, Mp4 file, int fps, Runnable broken) {
         this.engine = engine;
@@ -183,7 +187,10 @@ final class Picture {
                     boolean config = (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0;
                     if (!config && data != null && track >= 0) {
                         file.write(track, data, info);
-                        kept++;
+                        if (info.size > 0) {
+                            kept++;
+                            done = info.presentationTimeUs;
+                        }
                     }
                     codec.releaseOutputBuffer(i, false);
                     if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) return;
@@ -330,6 +337,11 @@ final class Picture {
             again(frameLength);
             return;
         }
+        if (behind(at)) {
+            fresh = true;
+            again(frameLength);
+            return;
+        }
         if (at >= keyDue) {
             askForKey();
             keyDue = at + KEYS;
@@ -338,11 +350,20 @@ final class Picture {
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
         EGLExt.eglPresentationTimeANDROID(egl, target, at);
         EGL14.eglSwapBuffers(egl, target);
-        last = at;
+        last = drawn[frames % 3] = at;
         due = Math.max(due + frameLength, at);
         fresh = false;
         frames++;
         again(SECOND);
+    }
+
+    /**
+     * A slow encoder gets fewer pictures, not a long queue of old ones. Otherwise it would still be
+     * working seconds after the end, and a key frame would not come where it was asked for.
+     */
+    private boolean behind(long at) {
+        long third = drawn[frames % 3];
+        return !ending && third >= 0 && done < third / 1000 && at - third > SECOND / 4 && at - last < SECOND;
     }
 
     private void askForKey() {
@@ -389,7 +410,7 @@ final class Picture {
                 Log.w(TAG, "the video encoder had already stopped", e);
             }
             handler.removeCallbacks(tick);
-            Log.i(TAG, "stopped at " + length / 1_000_000 + " ms");
+            Log.i(TAG, "stopped at " + length / 1_000_000 + " ms, asked " + (System.nanoTime() - end) / 1_000_000 + " ms before");
             return length;
         });
     }

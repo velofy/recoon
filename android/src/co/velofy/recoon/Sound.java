@@ -35,7 +35,7 @@ final class Sound {
     private MediaCodec codec;
     private Thread mixer;
     private volatile boolean reading = true, ending;
-    private volatile long length = -1;
+    private volatile long length = -1, until = Long.MAX_VALUE;
 
     Sound(Engine engine, Mp4 file) {
         this.engine = engine;
@@ -160,7 +160,7 @@ final class Sound {
         try {
             while (!ending) {
                 Thread.sleep(40);
-                long to = engine.elapsed(System.nanoTime()) - BEHIND;
+                long to = Math.min(engine.elapsed(System.nanoTime()) - BEHIND, until);
                 if (to > 0) encode(Engine.frameAt(to), room, info, track);
                 drain(info, track, 0);
             }
@@ -219,6 +219,9 @@ final class Sound {
             }
         }
     }
+
+    /** Nothing after this time of the video is written. It may take the picture a moment to find its end. */
+    void until(long end) { until = end; }
 
     /** Ends the sound where the video ends. */
     void finish(long length) {
