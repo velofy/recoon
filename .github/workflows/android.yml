@@ -32,7 +32,7 @@ jobs:
         include:
           - { api: 29, target: default, profile: pixel_2 }
           - { api: 34, target: default, profile: pixel_2 }
-          - { api: 35, target: google_apis, profile: pixel_6 }
+          - { api: 35, target: default, profile: pixel_6 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

@@ -56,7 +56,15 @@ def look(pattern, wait=15):
     """The first thing on the screen whose words match, or None."""
     until = time.time() + wait
     while True:
-        for n in nodes():
+        seen = nodes()
+        stuck = next((n for n in seen if "responding" in n[0]), None)
+        if stuck:  # A slow emulator says that about its own launcher.
+            print("the system says:", stuck[0])
+            for n in seen:
+                if n[0] == "Wait":
+                    shell("input tap %d %d" % n[2])
+            continue
+        for n in seen:
             # Some systems write their buttons in capitals.
             if re.fullmatch(pattern, n[0] or "", re.I) or re.fullmatch(pattern, n[1] or "", re.I):
                 return n
