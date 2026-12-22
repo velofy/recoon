@@ -12,7 +12,7 @@ use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::Media::MediaFoundation::*;
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoTaskMemFree};
 use windows::Win32::UI::WindowsAndMessaging::{ULW_ALPHA, UpdateLayeredWindow};
-use windows::core::{HSTRING, Interface, PWSTR, Result};
+use windows::core::{HSTRING, PWSTR, Result};
 
 use crate::clock;
 
@@ -86,6 +86,15 @@ pub struct Picture {
     pub width: usize,
     pub height: usize,
     pub pixels: Vec<u32>,
+}
+
+impl Picture {
+    /// The same picture in another size, quick and rough.
+    pub fn scaled(&self, width: usize, height: usize) -> Picture {
+        let pixels = (0..width * height)
+            .map(|i| self.pixels[(i / width * self.height / height) * self.width + i % width * self.width / width]).collect();
+        Picture { width, height, pixels }
+    }
 }
 
 pub struct Camera {

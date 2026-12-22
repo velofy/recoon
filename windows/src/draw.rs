@@ -1,6 +1,6 @@
 //! Draws the app's own windows with Direct2D. All sizes are in units of 1/96 inch, so the same
 //! numbers are sharp at 100% and at 200%.
-use windows::Win32::Foundation::{HWND, RECT};
+use windows::Win32::Foundation::HWND;
 use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::Direct3D11::ID3D11Device;
@@ -149,6 +149,7 @@ impl Graphics {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn layout(&self, text: &str, font: Font, family: &HSTRING, w: f32, h: f32, align: Align, wrap: bool) -> Result<IDWriteTextLayout> {
         unsafe {
             let format = self.write.CreateTextFormat(family, None, DWRITE_FONT_WEIGHT(font.weight), DWRITE_FONT_STYLE_NORMAL,
@@ -297,6 +298,7 @@ impl Canvas<'_> {
         self.write(r, glyph.encode_utf8(&mut [0; 4]), font(size, 400), &self.graphics.icons, c, Align::Middle, false);
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn write(&self, r: Rect, text: &str, font: Font, family: &HSTRING, c: Colour, align: Align, wrap: bool) {
         if let Ok(layout) = self.graphics.layout(text, font, family, r.w, r.h, align, wrap) {
             let snap = |v: f32| (v * self.scale).round() / self.scale;
@@ -318,8 +320,4 @@ impl Canvas<'_> {
         };
         let _ = draw();
     }
-}
-
-pub fn to_rect(r: &RECT) -> (i32, i32, i32, i32) {
-    (r.left, r.top, r.right - r.left, r.bottom - r.top)
 }

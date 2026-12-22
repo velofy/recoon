@@ -2,9 +2,7 @@
 use std::path::Path;
 
 use recoon_core::picture::Plan;
-use windows::Win32::Foundation::HGLOBAL;
 use windows::Win32::Media::MediaFoundation::*;
-use windows::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
 use windows::core::{GUID, HSTRING, Interface, Result};
 
 use crate::clock::SECOND;
@@ -85,7 +83,7 @@ pub struct Writer {
 }
 
 impl Writer {
-    /// Writes to the file at `path`, or to memory without one.
+    /// Writes to the file at `path`, or to a passing one.
     pub fn open(path: Option<&Path>, encoding: Encoding, fps: u32, sound: bool) -> Result<Writer> {
         unsafe {
             let options = attributes(6)?;
@@ -97,8 +95,9 @@ impl Writer {
             let sink = match path {
                 Some(path) => MFCreateSinkWriterFromURL(&HSTRING::from(path), None, &options)?,
                 None => {
-                    let memory = CreateStreamOnHGlobal(HGLOBAL::default(), true)?;
-                    MFCreateSinkWriterFromURL(None, &MFCreateMFByteStreamOnStream(&memory)?, &options)?
+                    // Windows deletes this file when it is closed.
+                    let file = MFCreateTempFile(MF_ACCESSMODE_READWRITE, MF_OPENMODE_DELETE_IF_EXIST, MF_FILEFLAGS_NONE)?;
+                    MFCreateSinkWriterFromURL(None, &file, &options)?
                 }
             };
 

@@ -1,0 +1,34 @@
+# Records without a click in several ways and keeps the videos for tools/check-windows.py.
+$ErrorActionPreference = "Stop"
+New-Item -ItemType Directory -Force videos | Out-Null
+$exe = (Resolve-Path Recoon-windows-x64.exe).Path
+
+function Record($name, $seconds, $more) {
+    $arguments = "--selftest $seconds videos/$name.mp4 $more"
+    Write-Host "== $name $more"
+    $p = Start-Process $exe $arguments -PassThru -RedirectStandardOutput "videos/$name.txt"
+    if (!$p.WaitForExit(60000)) { $p.Kill(); throw "$name did not end" }
+    Get-Content "videos/$name.txt" | Write-Host
+    if ($p.ExitCode) { throw "$name ended with $($p.ExitCode)" }
+}
+
+Record plain 5 ""
+Record pause 6 "--test-camera --beep --pause"
+Record all 3 "--test-camera --show-all"
+
+# A video file takes the place of the camera, so that reading and decoding run as well.
+Record file 3 "--camera-file videos/pause.mp4"
+
+# A larger screen, when this machine can show one.
+try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "no larger screen: $_" }
+Start-Sleep 2
+Record camera 8 "--test-camera --beep"
+
+# Asked to close while it records, Recoon saves first.
+Write-Host "== close"
+$p = Start-Process $exe "--selftest 60 videos/close.mp4 --test-camera" -PassThru -RedirectStandardOutput videos/close.txt
+Start-Sleep 9
+taskkill /pid $p.Id
+if (!$p.WaitForExit(20000)) { $p.Kill(); throw "close did not end" }
+Get-Content videos/close.txt | Write-Host
+if ($p.ExitCode) { throw "close ended with $($p.ExitCode)" }

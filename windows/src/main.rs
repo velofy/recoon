@@ -1,37 +1,55 @@
+//! Recoon for Windows: records the screen with your webcam in a small rectangle.
 #![windows_subsystem = "windows"]
+mod app;
 mod camera;
 mod clock;
 mod draw;
 mod gpu;
 mod recorder;
+mod selftest;
+mod settings;
 mod sound;
+mod system;
+mod view;
 mod writer;
 
-use std::time::Duration;
+use std::sync::atomic::Ordering;
+
+use windows::Win32::Media::MediaFoundation::{MF_VERSION, MFSTARTUP_FULL, MFStartup};
+use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
+use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
+use windows::core::{HSTRING, w};
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    let run = || -> Result<recorder::Recording, String> {
-        unsafe {
-            let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
-            windows::Win32::Media::MediaFoundation::MFStartup(windows::Win32::Media::MediaFoundation::MF_VERSION, 0).map_err(|e| e.message())?;
+    let test = match selftest::Test::from(&args) {
+        Some(Ok(test)) => Some(test),
+        Some(Err(usage)) => {
+            println!("{usage}");
+            std::process::exit(2);
         }
-        let monitor = unsafe { windows::Win32::Graphics::Gdi::MonitorFromPoint(Default::default(), windows::Win32::Graphics::Gdi::MONITOR_DEFAULTTOPRIMARY) };
-        let screen = recorder::Screen(monitor.0 as isize);
-        let (w, h) = screen.pixels().map_err(|e| format!("pixels: {e}"))?;
-        let encoding = writer::choose(&recoon_core::picture::plan(w, h, 60), 60)?;
-        println!("{encoding:?}");
-        let r = recorder::Recorder::start(recorder::Options {
-            screen, output: args[3].clone().into(), fps: 60, encoding, sources: vec![sound::Source::Computer, sound::Source::Beep],
-        }, || println!("interrupted"))?;
-        std::thread::sleep(Duration::from_secs_f64(args[2].parse().unwrap()));
-        r.stop()
+        None => None,
     };
-    match run() {
-        Ok(r) => println!("ok {r:?}"),
-        Err(e) => {
-            println!("failed: {e}");
-            std::process::exit(1);
-        }
+    let testing = test.is_some();
+    if !testing && app::is_running() {
+        return;
     }
+    let ran = if system::has_media() {
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+            MFStartup(MF_VERSION, MFSTARTUP_FULL).and_then(|()| app::run(test)).map_err(|e| e.message())
+        }
+    } else {
+        Err("This edition of Windows comes without media features, which Recoon needs to write a video. \
+             Add the Media Feature Pack in Settings, under Optional features.".into())
+    };
+    if let Err(why) = ran {
+        if testing {
+            println!("failed: {why}");
+        } else {
+            unsafe { MessageBoxW(None, &HSTRING::from(why), w!("Recoon"), MB_OK | MB_ICONERROR) };
+        }
+        std::process::exit(1);
+    }
+    std::process::exit(selftest::EXIT.load(Ordering::Relaxed));
 }

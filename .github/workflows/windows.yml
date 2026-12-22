@@ -10,12 +10,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  test:
     runs-on: windows-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: windows
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
@@ -23,23 +20,66 @@ jobs:
           path: |
             ~/.cargo/registry
             windows/target
-          key: windows-${{ hashFiles('windows/Cargo.lock') }}-${{ hashFiles('windows/src/**', 'core/**') }}
-          restore-keys: windows-${{ hashFiles('windows/Cargo.lock') }}-
+          key: windows-test-${{ hashFiles('windows/Cargo.lock') }}
+      - name: The engine's checks
+        run: cargo test
+        working-directory: core
+      - run: cargo test
+        working-directory: windows
+
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            windows/target
+          key: windows-build-${{ hashFiles('windows/Cargo.lock') }}
       - run: cargo build --release
-      - run: Copy-Item target/release/Recoon.exe ../Recoon-windows-x64.exe
+        working-directory: windows
+      - run: Copy-Item windows/target/release/Recoon.exe Recoon-windows-x64.exe
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: Recoon-windows-x64.exe }
 
-  spike:
+  record:
     needs: build
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: windows }
-      - run: |
-          $p = Start-Process .\Recoon-windows-x64.exe "--selftest 5 out.mp4" -PassThru -Wait -RedirectStandardOutput log.txt -RedirectStandardError err.txt
-          Get-Content log.txt, err.txt; "exit $($p.ExitCode)"
+      - run: tools/record-windows.ps1
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: spike, path: "*.mp4" }
+        with: { name: videos-windows, path: videos }
+
+  check:
+    needs: record
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: videos-windows, path: videos }
+      - run: sudo apt-get update -q && sudo apt-get install -qy ffmpeg > /dev/null
+      - run: python3 tools/check-windows.py videos
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: frames-windows, path: "videos/*.png" }
+
+  pictures:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: windows }
+      - run: tools/shoot-windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shot-windows, path: "shots/*.png" }

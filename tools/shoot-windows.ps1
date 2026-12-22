@@ -1,0 +1,59 @@
+# Takes pictures of Recoon on this machine, and uses it the way a person does.
+$ErrorActionPreference = "Stop"
+New-Item -ItemType Directory -Force shots | Out-Null
+$exe = (Resolve-Path Recoon-windows-x64.exe).Path
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -Namespace Native -Name Keys -MemberDefinition @'
+[DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, System.UIntPtr extra);
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+'@
+[Native.Keys]::SetProcessDPIAware() | Out-Null
+
+function Shoot($name) {
+    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+    [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0, 0, 0, 0, $i.Size)
+    $i.Save("$pwd/shots/$name.png")
+}
+
+function Press($letter) {
+    $keys = 0x11, 0x12, [byte][char]$letter
+    foreach ($k in $keys) { [Native.Keys]::keybd_event($k, 0, 0, [UIntPtr]::Zero) }
+    foreach ($k in $keys) { [Native.Keys]::keybd_event($k, 0, 2, [UIntPtr]::Zero) }
+}
+
+# Every window, drawn by the app itself at 100% and 200%.
+$p = Start-Process $exe "--pictures shots" -PassThru -Wait -RedirectStandardOutput shots/log.txt
+Get-Content shots/log.txt | Write-Host
+if ($p.ExitCode) { throw "the pictures failed" }
+foreach ($f in Get-ChildItem shots/*.bmp) {
+    $i = [System.Drawing.Image]::FromFile($f.FullName)
+    $i.Save([IO.Path]::ChangeExtension($f.FullName, "png"))
+    $i.Dispose()
+    Remove-Item $f
+}
+
+# The real app in dark mode and then in light mode.
+$theme = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+New-Item -Force $theme | Out-Null
+foreach ($light in 0, 1) {
+    Set-ItemProperty $theme AppsUseLightTheme $light -Type DWord
+    $p = Start-Process $exe -PassThru
+    Start-Sleep 4
+    Shoot "screen-$(if ($light) { 'light' } else { 'dark' })"
+    if (!$light) { taskkill /pid $p.Id | Out-Null; if (!$p.WaitForExit(5000)) { throw "Recoon did not close" } }
+}
+
+# With the shortcuts: record, pause for two seconds, go on, stop.
+Press R; Start-Sleep 7
+Press P; Start-Sleep 2; Press P; Start-Sleep 2
+Shoot "screen-recording"
+Press R; Start-Sleep 5
+Shoot "screen-finished"
+$videos = Join-Path ([Environment]::GetFolderPath("MyVideos")) "Recoon"
+Get-ChildItem $videos | Out-String | Write-Host
+if (@(Get-ChildItem "$videos/Recoon 20*.mp4").Count -ne 1) { throw "no video in $videos" }
+taskkill /pid $p.Id | Out-Null
+if (!$p.WaitForExit(5000)) { throw "Recoon did not close" }
+Get-ItemProperty HKCU:\Software\Velofy\Recoon -ErrorAction SilentlyContinue | Out-String | Write-Host
+(Get-Item $exe).VersionInfo | Format-List | Out-String | Write-Host
