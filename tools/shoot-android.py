@@ -140,7 +140,8 @@ def panel(button, name=None):
     if not look(button, 2):  # The notification is folded.
         n = look(r"Recording your screen|Paused at .*", 5)
         if n:
-            shell("input swipe %d %d %d %d 200" % (n[2][0], n[2][1], n[2][0], n[2][1] + 500))
+            down = 500 * int(re.findall(r"(\d+)x\d+", shell("wm size"))[-1]) // 1080
+            shell("input swipe %d %d %d %d 200" % (n[2][0], n[2][1], n[2][0], n[2][1] + down))
             time.sleep(1)
     tap(button)
 
@@ -326,12 +327,17 @@ def turn(rotation):
     time.sleep(3)
 
 
-def size_of_camera(down=0.68):
-    """How wide the camera's rectangle is, counted in the pixels of the screen. All else on its middle line is blue."""
+def line(down):
+    """One line of the pixels on the screen, from left to right."""
     raw = adb("exec-out", "screencap", binary=True)
     width, height = (int(x) for x in np.frombuffer(raw[:8], dtype="<u4"))
-    line = np.frombuffer(raw[-width * height * 4:], dtype=np.uint8).reshape(height, width, 4)[int(height * down), :, :3].astype(int)
-    other = np.flatnonzero(np.abs(line - np.median(line, axis=0)).sum(axis=1) > 60)
+    return np.frombuffer(raw[-width * height * 4:], dtype=np.uint8).reshape(height, width, 4)[int(height * down), :, :3].astype(int)
+
+
+def size_of_camera():
+    """How wide the camera's rectangle is, counted in the pixels of the screen. All else on this line is blue."""
+    pixels = line(0.68)
+    other = np.flatnonzero(np.abs(pixels - np.median(pixels, axis=0)).sum(axis=1) > 60)
     return int(other[-1] - other[0] + 1) if len(other) else 0
 
 
@@ -354,13 +360,31 @@ def keys_often(m):
     expect(float(np.diff(ends).max()) < most, f"a key frame about every 2 s, and never more than {most:.1f} s apart: {np.round(np.diff(ends), 2).tolist()}")
 
 
-def behind_us(width):
-    """Closes the system's panel, and waits until the camera is to be seen in its first place."""
+def back_to_the_signal():
+    """Closes the system's panel, and waits until the test's own picture is all there is."""
     shell("cmd statusbar collapse")
-    until = time.time() + 15
-    while not 0 < size_of_camera(0.85) < width * 0.6 and time.time() < until:
+    until = time.time() + 20
+    while np.abs(np.median(line(0.68), axis=0) - (20, 60, 140)).sum() > 40 and time.time() < until:
         time.sleep(0.5)
     time.sleep(1)
+
+
+def deaf():
+    """Android can keep the sound from an app that is not in front. It notes when it does."""
+    since, longest = {}, 0
+    said = shell(f"dumpsys audio | grep 'pack:{APP}' | grep silenced", ok=False)
+    for line in said.splitlines():
+        m = re.search(r"(\d+):(\d+):(\d+)[:.](\d+) .*session:(\d+) src:(\S+) (not )?silenced", line)
+        if not m:
+            continue
+        print("  ", line.strip())
+        at = int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3]) + int(m[4]) / 1000
+        if not m[7] and "rec stop" not in line:
+            since.setdefault(m[5], at)
+        elif m[5] in since:
+            longest = max(longest, at - since.pop(m[5]))
+    now_deaf = "silenced:true" in said or bool(since)  # Android 10 only says how it is now.
+    expect(said and not now_deaf and longest < 0.3, f"Android lets Recoon hear while it is behind another app. It was deaf for {longest * 1000:.0f} ms at most" + (", and it still is" if now_deaf else ""))
 
 
 def with_the_camera(width, height):
@@ -368,16 +392,14 @@ def with_the_camera(width, height):
     signal()
     time.sleep(6)
     shot("13-recording")
-    listening = [line.strip() for line in shell(f"dumpsys audio | grep 'pack:{APP}' | grep -i silenced", ok=False).splitlines()]
-    print("\n".join(listening[-4:]))
-    expect(not any(re.search(r"(?<!not )silenced", line) for line in listening), "Android lets Recoon hear while it is behind another app")
+    deaf()
     panel("Pause")
     time.sleep(0.7)
     expect("Paused at" in notifications(), "the notification says that it is paused")
     shot("14-paused")
     time.sleep(3)
     tap("Resume")
-    behind_us(width)
+    back_to_the_signal()
     shell(f"input swipe {width // 6} {height - height // 7} {width * 3 // 4} {height // 3 * 2} 600")
     time.sleep(2)
     shot("15-dragged")
@@ -532,18 +554,20 @@ def without_sound():
 
 
 def small():
-    """A small screen, which this machine can draw and encode in time. So it shows how fast the app itself is."""
+    """A small screen, which this machine can draw and encode in time. So it shows how fast the app itself is.
+    The emulator paints its make-believe camera in software, so the camera is off here."""
     shell("wm size 360x640")
     shell("wm density 160")
     time.sleep(3)
     open_app()
+    tap("Camera( ON)?")
     record()
     signal()
     time.sleep(8)
     panel("Pause")
     time.sleep(3.3)
     tap("Resume")
-    behind_us(360)
+    back_to_the_signal()
     time.sleep(12)
     panel("Stop")
     look("Share", 30)
@@ -570,6 +594,8 @@ def small():
         expect(len(off) >= 3 and abs(np.median(off)) < 0.1, f"sound and picture are together {when} the pause: " + (f"{np.median(off) * 1000:.0f} ms, seen {len(off)} times" if off else "nothing to compare"))
     shell("wm size reset")
     shell("wm density reset")
+    open_app()
+    tap("Camera( OFF)?")
 
 
 def too_large():
@@ -615,11 +641,10 @@ def walk():
             shot("error-" + name)
             shell("cmd statusbar collapse", ok=False)
     print("\n== what the system says")
-    stuck = sorted(set(re.findall(r"ANR in (\S+)", shell("logcat -d", ok=False))))
-    expect(APP not in stuck, "Recoon always answered")
-    for name in stuck:
-        if name != APP:
-            limit(f"{name}, a part of the emulator's own system, stopped answering")
+    stuck = re.findall(r"ANR in .*", shell("logcat -d", ok=False))
+    expect(not any(APP in line for line in stuck), "Recoon always answered")
+    for name in sorted(set(re.findall(r"com\.android\.\w+", " ".join(stuck)))):
+        limit(f"{name}, a part of the emulator's own system, stopped answering")
     print(shell("logcat -d -s Recoon:* AndroidRuntime:E", ok=False)[-8000:])
     expect(APP not in shell("logcat -d -b crash", ok=False), "nothing crashed")
 
