@@ -143,6 +143,7 @@ fn draw(app: &mut App, folder: &std::path::Path) {
         for (trouble, name) in [(false, "main"), (true, "trouble")] {
             app::sample(app, recording.clone(), Size::Medium, trouble);
             for scale in [1, 2] {
+                app.load_logo(scale as f32);
                 save(app, Kind::Main, scale, folder.join(format!("{name}-{mode}-{scale}x.bmp")));
             }
         }

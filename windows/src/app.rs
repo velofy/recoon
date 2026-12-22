@@ -8,7 +8,7 @@ use std::thread::JoinHandle;
 
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Dwm::*;
-use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONEAREST, MonitorFromWindow, ValidateRect};
+use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, MONITOR_DEFAULTTONEAREST, MonitorFromWindow, PAINTSTRUCT};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Power::*;
 use windows::Win32::System::Shutdown::{ShutdownBlockReasonCreate, ShutdownBlockReasonDestroy};
@@ -482,6 +482,10 @@ impl App {
         Some((pixels.ok()?, w, h))
     }
 
+    pub fn load_logo(&mut self, scale: f32) {
+        self.logo = system::logo((40.0 * scale).round() as u32);
+    }
+
     pub fn set_dark(&mut self, dark: bool) {
         self.theme = Theme::new(dark, system::look(Some(dark)).1);
     }
@@ -835,7 +839,7 @@ impl App {
     fn rescaled(&mut self, kind: Kind) {
         match kind {
             Kind::Main => {
-                self.logo = system::logo((40.0 * self.window(kind).scale()).round() as u32);
+                self.load_logo(self.window(kind).scale());
                 self.fit_main();
             }
             Kind::Finished => {
@@ -1321,7 +1325,7 @@ pub fn run(test: Option<Test>) -> Result<()> {
         BUSY.set(true);
         app.follow_look();
         app.find_displays();
-        app.logo = system::logo((40.0 * app.window(Kind::Main).scale()).round() as u32);
+        app.load_logo(app.window(Kind::Main).scale());
         let height = app.measure(Kind::Main);
         if let Some(d) = app.displays.first() {
             app.window(Kind::Main).resize_inside(view::MAIN_WIDTH, height, Some(d));
@@ -1369,7 +1373,11 @@ unsafe extern "system" fn procedure(window: HWND, message: u32, w: WPARAM, l: LP
     let floats = matches!(kind, Kind::Bar | Kind::Camera | Kind::Countdown);
     let event = match message {
         WM_PAINT => {
-            let _ = unsafe { ValidateRect(Some(window), None) };
+            let mut area = PAINTSTRUCT::default();
+            unsafe {
+                BeginPaint(window, &mut area);
+                let _ = EndPaint(window, &area);
+            }
             Event::Paint(kind)
         }
         WM_ERASEBKGND => return LRESULT(1),

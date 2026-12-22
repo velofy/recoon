@@ -92,14 +92,13 @@ impl Writer {
             options.SetUINT32(&MF_SINK_WRITER_DISABLE_THROTTLING, 1)?;
             options.SetGUID(&MF_TRANSCODE_CONTAINERTYPE, &MFTranscodeContainerType_MPEG4)?;
             options.SetUINT32(&MF_MPEG4SINK_MOOV_BEFORE_MDAT, 1)?;
-            let sink = match path {
-                Some(path) => MFCreateSinkWriterFromURL(&HSTRING::from(path), None, &options)?,
-                None => {
-                    // Windows deletes this file when it is closed.
-                    let file = MFCreateTempFile(MF_ACCESSMODE_READWRITE, MF_OPENMODE_DELETE_IF_EXIST, MF_FILEFLAGS_NONE)?;
-                    MFCreateSinkWriterFromURL(None, &file, &options)?
-                }
+            // Readable as well, because moving the index to the front reads the file again.
+            let file = match path {
+                Some(path) => MFCreateFile(MF_ACCESSMODE_READWRITE, MF_OPENMODE_DELETE_IF_EXIST, MF_FILEFLAGS_NONE, &HSTRING::from(path))?,
+                // Windows deletes this one when it is closed.
+                None => MFCreateTempFile(MF_ACCESSMODE_READWRITE, MF_OPENMODE_DELETE_IF_EXIST, MF_FILEFLAGS_NONE)?,
             };
+            let sink = MFCreateSinkWriterFromURL(None, &file, &options)?;
 
             let output = video_type(&encoding, fps, if encoding.hevc { MFVideoFormat_HEVC } else { MFVideoFormat_H264 })?;
             output.SetUINT32(&MF_MT_AVG_BITRATE, encoding.bits_per_second)?;

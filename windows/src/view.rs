@@ -156,9 +156,9 @@ impl Ui<'_> {
         r.x
     }
 
-    /// A button that opens a list.
-    fn choice(&mut self, right: f32, middle: f32, text: &str, id: Id, enabled: bool) {
-        let w = (self.graphics.measure(text, BODY, None).0 + 40.0).min(176.0);
+    /// A button that opens a list. It starts at `left` or later, and long names end in dots.
+    fn choice(&mut self, left: f32, right: f32, middle: f32, text: &str, id: Id, enabled: bool) {
+        let w = (self.graphics.measure(text, BODY, None).0 + 40.0).min(right - left);
         let r = Rect::new(right - w, middle - 15.0, w, 30.0);
         let over = enabled && self.is_over(id);
         self.draw(|c, t| {
@@ -172,6 +172,11 @@ impl Ui<'_> {
             self.ring(r, 5.0, id);
             self.press(r, id);
         }
+    }
+
+    /// Takes the place of a list that would be empty.
+    fn none(&self, right: f32, middle: f32, text: &str) {
+        self.draw(|c, t| c.text(Rect::new(right - 160.0, middle - 11.0, 160.0, 22.0), text, BODY, t.quiet, Align::Right));
     }
 
     fn switch(&mut self, right: f32, middle: f32, on: bool, id: Id) {
@@ -192,11 +197,13 @@ impl Ui<'_> {
         self.press(r, id);
     }
 
-    fn label(&self, x: f32, middle: f32, icon: char, text: &str) {
+    /// The name of a row. Returns where there is room again.
+    fn label(&self, x: f32, middle: f32, icon: char, text: &str) -> f32 {
         self.draw(|c, t| {
             c.icon(Rect::new(x, middle - 11.0, 22.0, 22.0), icon, 16.0, t.quiet);
             c.text(Rect::new(x + 32.0, middle - 11.0, 180.0, 22.0), text, BODY, t.text, Align::Left);
         });
+        x + 32.0 + self.graphics.measure(text, BODY, None).0 + 16.0
     }
 }
 
@@ -276,16 +283,16 @@ pub fn main(ui: &mut Ui, m: &Main) -> f32 {
     });
     let left = card.x + 12.0;
     let mut middle = card.y + ROW / 2.0;
-    ui.label(left, middle, glyph::SCREEN, "Screen");
-    ui.choice(right, middle, m.screen, Id::Screen, true);
+    let free = ui.label(left, middle, glyph::SCREEN, "Screen");
+    ui.choice(free.max(right - 230.0), right, middle, m.screen, Id::Screen, true);
     middle += ROW;
-    ui.label(left, middle, glyph::CAMERA, "Camera");
+    let free = ui.label(left, middle, glyph::CAMERA, "Camera");
     if m.cameras {
-        ui.choice(right - 52.0, middle, m.camera, Id::CameraChoice, s.camera_on);
-        ui.switch(right, middle, s.camera_on, Id::Camera);
+        ui.choice(free, right - 52.0, middle, m.camera, Id::CameraChoice, s.camera_on);
     } else {
-        ui.draw(|c, t| c.text(Rect::new(right - 200.0, middle - 11.0, 200.0, 22.0), "No camera found", BODY, t.quiet, Align::Right));
+        ui.none(right - 52.0, middle, "None found");
     }
+    ui.switch(right, middle, s.camera_on, Id::Camera);
     if extra > 0.0 {
         let line = middle + 35.0;
         ui.draw(|c, t| c.text(Rect::new(left + 32.0, line - 11.0, 40.0, 22.0), "Size", SMALL, t.quiet, Align::Left));
@@ -324,19 +331,19 @@ pub fn main(ui: &mut Ui, m: &Main) -> f32 {
         ui.press(Rect::new(tick.x - 6.0, line - 14.0, words + 38.0, 28.0), Id::Mirror);
     }
     middle += ROW + extra;
-    ui.label(left, middle, glyph::MICROPHONE, "Microphone");
+    let free = ui.label(left, middle, glyph::MICROPHONE, "Microphone");
     if m.microphones {
-        ui.choice(right - 52.0, middle, m.microphone, Id::MicrophoneChoice, s.microphone_on);
-        ui.switch(right, middle, s.microphone_on, Id::Microphone);
+        ui.choice(free, right - 52.0, middle, m.microphone, Id::MicrophoneChoice, s.microphone_on);
     } else {
-        ui.draw(|c, t| c.text(Rect::new(right - 200.0, middle - 11.0, 200.0, 22.0), "No microphone found", BODY, t.quiet, Align::Right));
+        ui.none(right - 52.0, middle, "None found");
     }
+    ui.switch(right, middle, s.microphone_on, Id::Microphone);
     middle += ROW;
-    ui.label(left, middle, glyph::SOUND, "Computer sound");
+    let _ = ui.label(left, middle, glyph::SOUND, "Computer sound");
     ui.switch(right, middle, s.computer_sound, Id::ComputerSound);
     middle += ROW;
-    ui.label(left, middle, glyph::FILM, "Frame rate");
-    ui.choice(right, middle, if s.fps == 30 { "30 fps" } else { "60 fps" }, Id::FrameRate, true);
+    let free = ui.label(left, middle, glyph::FILM, "Frame rate");
+    ui.choice(free, right, middle, if s.fps == 30 { "30 fps" } else { "60 fps" }, Id::FrameRate, true);
     y += card.h + 14.0;
 
     if let Some(problem) = m.problem {
