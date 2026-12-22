@@ -7,9 +7,12 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
+import android.media.AudioRecord;
 import android.media.AudioTimestamp;
 import android.media.AudioTrack;
+import android.media.MediaRecorder;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 
 /**
@@ -26,6 +29,7 @@ public final class SignalActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         setContentView(new Signal(this));
+        if (getIntent().hasExtra("listen")) new Thread(SignalActivity::listen).start();
     }
 
     @Override
@@ -56,6 +60,19 @@ public final class SignalActivity extends Activity {
     protected void onStop() {
         on = false;
         super.onStop();
+    }
+
+    /** Says how loud the microphone is for an app that does nothing else. The test compares Recoon with that. */
+    private static void listen() {
+        short[] heard = new short[RATE * 2];
+        AudioRecord r = new AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, RATE * 2);
+        r.startRecording();
+        r.read(heard, 0, RATE);
+        int count = r.read(heard, 0, heard.length);
+        r.release();
+        double sum = 0;
+        for (int i = 0; i < count; i++) sum += heard[i] * heard[i];
+        Log.i("Signal", "the microphone's loudness is " + Math.round(Math.sqrt(sum / Math.max(1, count))));
     }
 
     private final class Signal extends View {

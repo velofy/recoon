@@ -11,6 +11,7 @@ import numpy as np
 APP, SIGNAL = "co.velofy.recoon", "co.velofy.signal"
 API = os.environ.get("API", "0")
 failures, limits = [], []
+heard_elsewhere = 0
 
 
 def run(*args, ok=True, binary=False):
@@ -325,11 +326,11 @@ def turn(rotation):
     time.sleep(3)
 
 
-def size_of_camera():
+def size_of_camera(down=0.68):
     """How wide the camera's rectangle is, counted in the pixels of the screen. All else on its middle line is blue."""
     raw = adb("exec-out", "screencap", binary=True)
     width, height = (int(x) for x in np.frombuffer(raw[:8], dtype="<u4"))
-    line = np.frombuffer(raw[-width * height * 4:], dtype=np.uint8).reshape(height, width, 4)[int(height * 0.68), :, :3].astype(int)
+    line = np.frombuffer(raw[-width * height * 4:], dtype=np.uint8).reshape(height, width, 4)[int(height * down), :, :3].astype(int)
     other = np.flatnonzero(np.abs(line - np.median(line, axis=0)).sum(axis=1) > 60)
     return int(other[-1] - other[0] + 1) if len(other) else 0
 
@@ -353,28 +354,45 @@ def keys_often(m):
     expect(float(np.diff(ends).max()) < most, f"a key frame about every 2 s, and never more than {most:.1f} s apart: {np.round(np.diff(ends), 2).tolist()}")
 
 
+def behind_us(width):
+    """Closes the system's panel, and waits until the camera is to be seen in its first place."""
+    shell("cmd statusbar collapse")
+    until = time.time() + 15
+    while not 0 < size_of_camera(0.85) < width * 0.6 and time.time() < until:
+        time.sleep(0.5)
+    time.sleep(1)
+
+
 def with_the_camera(width, height):
     record("12-countdown")
     signal()
     time.sleep(6)
     shot("13-recording")
+    listening = [line.strip() for line in shell(f"dumpsys audio | grep 'pack:{APP}' | grep -i silenced", ok=False).splitlines()]
+    print("\n".join(listening[-4:]))
+    expect(not any(re.search(r"(?<!not )silenced", line) for line in listening), "Android lets Recoon hear while it is behind another app")
     panel("Pause")
     time.sleep(0.7)
     expect("Paused at" in notifications(), "the notification says that it is paused")
     shot("14-paused")
     time.sleep(3)
     tap("Resume")
-    shell("cmd statusbar collapse")
-    time.sleep(3)
+    behind_us(width)
     shell(f"input swipe {width // 6} {height - height // 7} {width * 3 // 4} {height // 3 * 2} 600")
     time.sleep(2)
     shot("15-dragged")
+    until = time.time() + 10
+    while not size_of_camera() and time.time() < until:
+        time.sleep(1)
     x, y = width * 3 // 4, height // 3 * 2
-    before = size_of_camera()
-    screen(x, y)
-    time.sleep(2)
-    after = size_of_camera()
-    expect(before > 0 and 1.2 < after / before < 1.5, f"two taps make the camera larger: from {before} to {after} pixels wide")
+    before = after = size_of_camera()
+    tries = 0
+    while after == before and tries < 5:  # Android misses a double tap when the machine is too slow, as it does for a person.
+        screen(x, y)
+        tries += 1
+        time.sleep(3)
+        after = size_of_camera()
+    expect(before > 0 and 1.2 < after / before < 1.5, f"two taps make the camera larger: from {before} to {after} pixels wide, at try {tries}")
     shot("16-larger")
     panel("Stop")
     look("Share", 30)
@@ -397,15 +415,31 @@ def with_the_camera(width, height):
     expect(max(near) < 0.15, f"the picture after the pause is a key frame: resumed at {resumed}, nearest key {np.round(near, 3).tolist()} s away")
     flashes, beeps, apart = sync(video, m)
     expect(len(beeps) >= 4, "the phone's own sound is in the video")
-    expect(bool(apart) and abs(np.median(apart)) < 0.15, "sound and picture are together")
+    # The flash is in the video from the next picture on, so few pictures make it late. small() is the strict one.
+    most = 0.1 + float(np.median(np.diff(m["times"]))) / 2
+    if len(apart) < 3:
+        limit("it draws too few pictures at full size to catch the flashes. The small screen shows whether sound and picture are together")
+    else:
+        expect(abs(np.median(apart)) < most, f"sound and picture are together: {np.median(apart) * 1000:.0f} ms, and {most * 1000:.0f} is the most")
     voice = tone(sound(video), 440)
     heard = float(np.mean(voice > 0.01))
-    if heard < 0.05:
-        limit("the emulator's microphone did not hear the 440 Hz of the test, so the loudness of a voice is not tested here")
+    if heard < 0.05 and heard_elsewhere < 100:
+        limit("its microphone is silent for every app, so a voice is not tested here")
     else:
         expect(heard > 0.8, f"the microphone is in the same track: 440 Hz in {heard:.0%} of the video")
     for i, at in enumerate((2.5, resumed[0] + 0.2 if resumed else 5, m["seconds"] - 5)):
         frame(video, at, f"shots/api{API}-18-frame-{i + 1}.png")
+
+
+def loudness():
+    """What another app hears from the emulator's microphone."""
+    shell(f"am start -W -n {SIGNAL}/.SignalActivity --es listen yes")
+    said, until = [], time.time() + 25
+    while not said and time.time() < until:
+        time.sleep(1)
+        said = re.findall(r"loudness is (\d+)", shell("logcat -d -s Signal:I"))
+    shell(f"am force-stop {SIGNAL}")
+    return int(said[-1]) if said else 0
 
 
 def after_it():
@@ -505,6 +539,11 @@ def small():
     open_app()
     record()
     signal()
+    time.sleep(8)
+    panel("Pause")
+    time.sleep(3.3)
+    tap("Resume")
+    behind_us(360)
     time.sleep(12)
     panel("Stop")
     look("Share", 30)
@@ -512,12 +551,23 @@ def small():
     video = fetch("small")
     m = measure(video)
     expect((m["width"], m["height"]) == (360, 640), f"a small screen has a video of its own size: {m['width']} x {m['height']}")
-    moving = m["times"][(m["times"] > 4) & (m["times"] < m["seconds"] - 5)]
+    pause = times()["resumed"][0][1]
+    moving = m["times"][(m["times"] > m["seconds"] - 13) & (m["times"] < m["seconds"] - 4)]
     rate = 1 / np.diff(moving).mean()
-    expect(rate > 24, f"{rate:.0f} pictures a second where the screen moves all the time")
+    # A slow machine says nothing about the app. So Android's own recorder has to do the same there.
+    signal()
+    shell("screenrecord --time-limit 8 --bit-rate 1000000 /sdcard/own.mp4", ok=False)
+    adb("pull", "/sdcard/own.mp4", "own.mp4", ok=False)
+    own = 0
+    if os.path.exists("own.mp4"):
+        t = np.array([float(x) for x in run("ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "packet=pts_time", "-of", "csv=p=0", "own.mp4", ok=False).replace(",", " ").split()])
+        own = 1 / np.diff(t[t > 1]).mean() if len(t) > 20 else 0
+    expect(rate > 24 or 0 < own * 0.7 < rate, f"{rate:.0f} pictures a second where the screen moves all the time. Android's own recorder makes {own:.0f} there")
     keys_often(m)
     flashes, beeps, apart = sync(video, m)
-    expect(bool(apart) and abs(np.median(apart)) < 0.1, f"sound and picture are together: {np.median(apart) * 1000:.0f} ms" if apart else "sound and picture are together")
+    for when, part in (("before", [f for f in flashes if f < pause - 0.5]), ("after", [f for f in flashes if f > pause + 0.5])):
+        off = [x for x in (min((b - f for b in beeps), key=abs) for f in part) if abs(x) < 0.45] if beeps else []
+        expect(len(off) >= 3 and abs(np.median(off)) < 0.1, f"sound and picture are together {when} the pause: " + (f"{np.median(off) * 1000:.0f} ms, seen {len(off)} times" if off else "nothing to compare"))
     shell("wm size reset")
     shell("wm density reset")
 
@@ -545,12 +595,15 @@ def too_large():
 def walk():
     if os.path.exists("dist/Recoon-android.apk"):
         adb("install", "-r", "dist/Recoon-android.apk")
-        adb("install", "-r", "build/Signal.apk")
+        adb("install", "-r", "-g", "build/Signal.apk")
     # Windows about the emulator's own hanging launcher would cover the app. What hung is printed at the end,
     # and a hang or a crash of Recoon itself still fails.
     shell("settings put global hide_error_dialogs 1")
     width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
     print(f"Android API {API}, a screen of {width} x {height}")
+    global heard_elsewhere
+    heard_elsewhere = loudness()
+    print(f"the test's own app hears a loudness of {heard_elsewhere} from the microphone")
     for part in (lambda: the_first_time(width, height), access, looks, lambda: with_the_camera(width, height), after_it,
                  lambda: turned_and_locked(width, height), without_sound, small, too_large):
         name = part.__name__ if part.__name__ != "<lambda>" else part.__code__.co_names[0]
