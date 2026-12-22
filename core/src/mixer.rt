@@ -1,0 +1,107 @@
+//! Sums the computer's sound and the microphone into one stereo stream.
+//! Most players play only the first sound track of a file, so both must share one.
+use crate::kernel;
+
+/// Samples a second, for each of two channels.
+pub const RATE: u64 = 48000;
+/// A piece this close to where its source left off goes end to end with it, so that small
+/// errors in timestamps cannot open gaps that click. 10 ms.
+const SNAP: u64 = 480;
+/// A piece further ahead than this has a broken timestamp. 10 s.
+const AHEAD: u64 = 480000;
+const FULL: f32 = 8388607.0;
+
+pub struct Mixer {
+    base: u64,
+    sums: Vec<i32>,
+    next: Vec<Option<u64>>,
+}
+
+impl Mixer {
+    pub fn new(sources: usize) -> Mixer {
+        let mut next: Vec<Option<u64>> = Vec::new();
+        for _ in 0..sources {
+            next.push(None);
+        }
+        Mixer { base: 0, sums: Vec::new(), next }
+    }
+
+    /// The first frame that has not been taken yet.
+    pub fn position(&self) -> u64 {
+        self.base
+    }
+
+    /// Adds stereo samples (left, right, left, ..) from one source, starting at frame `at`.
+    pub fn add(&mut self, source: usize, samples: &[f32], at: u64) {
+        let count = (samples.len() / 2) as u64;
+        let expected = match self.next.get(source) {
+            Some(n) => *n,
+            None => return,
+        };
+        let start = match expected {
+            Some(e) => if e.abs_diff(at) <= SNAP { e } else { at },
+            None => at,
+        };
+        if start > self.base.saturating_add(AHEAD) {
+            return;
+        }
+        if let Some(n) = self.next.get_mut(source) {
+            *n = Some(start.saturating_add(count));
+        }
+        // What came too late is dropped, not moved.
+        let skip = self.base.saturating_sub(start);
+        if skip >= count {
+            return;
+        }
+        let offset = (start.saturating_sub(self.base) as usize).saturating_mul(2);
+        let from = (skip as usize).saturating_mul(2);
+        self.sum(offset, samples, from);
+    }
+
+    fn sum(&mut self, offset: usize, samples: &[f32], from: usize) {
+        let end = samples.len() / 2 * 2;
+        let needed = offset.saturating_add(end.saturating_sub(from));
+        while self.sums.len() < needed {
+            self.sums.push(0);
+        }
+        let mut i = from;
+        let mut o = offset;
+        while i < end {
+            if let (Some(s), Some(x)) = (self.sums.get_mut(o), samples.get(i)) {
+                *s = s.saturating_add((*x * FULL) as i32);
+            }
+            i += 1;
+            o += 1;
+        }
+    }
+
+    /// Takes everything up to `frame`. Time that no source covered is silence.
+    /// At most `room` samples are taken, so the result fits where it goes.
+    pub fn take(&mut self, frame: u64, room: usize) -> Vec<f32> {
+        let want = (frame.saturating_sub(self.base) as usize).saturating_mul(2);
+        let count = kernel::fit(want, room) / 2 * 2;
+        let mut out: Vec<f32> = Vec::new();
+        for i in 0..count {
+            let sum = match self.sums.get(i) {
+                Some(s) => *s,
+                None => 0,
+            };
+            out.push(level(sum));
+        }
+        let mut rest: Vec<i32> = Vec::new();
+        for i in count..self.sums.len() {
+            if let Some(s) = self.sums.get(i) {
+                rest.push(*s);
+            }
+        }
+        self.sums = rest;
+        self.base = self.base.saturating_add((count / 2) as u64);
+        out
+    }
+}
+
+/// A summed sample as sound again, with its peaks limited.
+pub fn level(sum: i32) -> f32 {
+    let size = kernel::limit(sum.unsigned_abs() as u64) as f32 / FULL;
+    if sum < 0 { -size } else { size }
+}

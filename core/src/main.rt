@@ -1,0 +1,24 @@
+#![dialect(Rust)]
+//! Recoon's engine: the video's clock, the sound mixer and the encoding plan.
+//!
+//! Every file in this folder is read by two compilers. The Rattle compiler proves it
+//! memory safe, proves the contracts in `kernel.rt`, and builds this program, which runs
+//! the checks. Cargo builds the same files for the Mac app through `portable/lib.rs`.
+
+mod checks;
+mod kernel;
+mod mixer;
+mod picture;
+mod timeline;
+
+fn main() {
+    let failed = checks::run();
+    for name in failed.iter() {
+        println!("failed: {}", name);
+    }
+    if failed.is_empty() {
+        println!("ok: every check passed");
+    } else {
+        std::process::exit(1);
+    }
+}

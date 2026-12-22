@@ -1,0 +1,50 @@
+//! The part of the engine that has contracts.
+//!
+//! The video's clock, the loudness of a mixed sample and the size of every copy into the
+//! app's memory go through these functions. They are proved to stay inside their bounds.
+
+/// Video time for a clock reading: the time since `origin`, less the time spent paused.
+///
+/// Proved: the video never runs ahead. Start, pauses and video add up to the clock, or the
+/// video has not started.
+#[total]
+pub fn video_time(now: u64, origin: u64, paused: u64) -> u64
+    ensures { (result ≡ 0) ⊎ (origin + (paused + result) ≡ now) }
+{
+    if origin <= now {
+        let run = now - origin;
+        if paused <= run { run - paused } else { 0 }
+    } else {
+        0
+    }
+}
+
+/// How many samples to copy when `want` are asked for and the target has room for `room`.
+///
+/// Proved: the copy never passes the end of the target.
+#[total]
+pub fn fit(want: usize, room: usize) -> usize
+    ensures { (result ≤ want) × (result ≤ room) }
+{
+    if want < room { want } else { room }
+}
+
+/// The size of a mixed sample after limiting, on a scale where full loudness is 8388607.
+/// Up to 6710886 (80%) nothing changes. Above that, peaks bend towards full loudness.
+///
+/// Proved: it is never above full loudness, so two loud sources cannot clip.
+#[total]
+pub fn limit(size: u64) -> u64
+    ensures { result ≤ 8388607 }
+{
+    if size <= 6710886 {
+        size
+    } else {
+        let over = size - 6710886;
+        let bent = match over.saturating_mul(1677721).checked_div(over.saturating_add(1677721)) {
+            Some(b) => b,
+            None => 0,
+        };
+        if bent < 1677721 { 6710886 + bent } else { 8388607 }
+    }
+}

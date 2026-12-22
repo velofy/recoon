@@ -1,0 +1,83 @@
+//! Maps the computer's clock to time in the finished video, in nanoseconds.
+//! Time before the first picture, and time spent paused, is not in the video.
+use crate::kernel;
+
+struct Pause {
+    start: u64,
+    end: Option<u64>,
+}
+
+pub struct Timeline {
+    origin: Option<u64>,
+    pauses: Vec<Pause>,
+}
+
+impl Timeline {
+    pub fn new() -> Timeline {
+        Timeline { origin: None, pauses: Vec::new() }
+    }
+
+    /// The first picture arrived at `t`. Later calls change nothing.
+    pub fn begin(&mut self, t: u64) {
+        if self.origin.is_none() {
+            self.origin = Some(t);
+        }
+    }
+
+    pub fn is_paused(&self) -> bool {
+        match self.pauses.last() {
+            Some(p) => p.end.is_none(),
+            None => false,
+        }
+    }
+
+    pub fn pause(&mut self, t: u64) {
+        if !self.is_paused() {
+            self.pauses.push(Pause { start: t, end: None });
+        }
+    }
+
+    pub fn resume(&mut self, t: u64) {
+        if let Some(p) = self.pauses.last_mut() {
+            if p.end.is_none() {
+                p.end = Some(if t < p.start { p.start } else { t });
+            }
+        }
+    }
+
+    /// The length of the video at `t`. During a pause it stays where the pause began.
+    pub fn elapsed(&self, t: u64) -> u64 {
+        let origin = match self.origin {
+            Some(o) => o,
+            None => return 0,
+        };
+        let mut paused: u64 = 0;
+        for p in self.pauses.iter() {
+            let start = if p.start < origin { origin } else { p.start };
+            let end = match p.end {
+                Some(e) => if e < t { e } else { t },
+                None => t,
+            };
+            paused = paused.saturating_add(end.saturating_sub(start));
+        }
+        kernel::video_time(t, origin, paused)
+    }
+
+    /// Video time for the moment `t`, or `None` when that moment is not in the video.
+    pub fn map(&self, t: u64) -> Option<u64> {
+        match self.origin {
+            Some(o) => if t < o { return None; },
+            None => return None,
+        }
+        for p in self.pauses.iter() {
+            let over = match p.end {
+                Some(e) => t >= e,
+                None => false,
+            };
+            if t >= p.start && !over {
+                return None;
+            }
+        }
+        Some(self.elapsed(t))
+    }
+}

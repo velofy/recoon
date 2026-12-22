@@ -1,0 +1,18 @@
+[package]
+name = "recoon-core"
+version = "1.0.0"
+edition = "2021"
+description = "Recoon's engine, written in Rattle."
+license = "MIT"
+publish = false
+build = "portable/build.rs"
+
+[lib]
+name = "recoon_core"
+path = "portable/lib.rs"
+crate-type = ["staticlib", "rlib"]
+
+[profile.release]
+overflow-checks = true
+panic = "abort"
+lto = true

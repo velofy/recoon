@@ -1,0 +1,19 @@
+//! How to encode a screen of a given size.
+
+pub struct Plan {
+    pub width: u32,
+    pub height: u32,
+    pub hevc: bool,
+    pub bits_per_second: u64,
+}
+
+/// Encoders need even sides. H.264 plays everywhere, but its hardware encoder ends at 4K,
+/// so larger screens use HEVC, which needs about two thirds of the bits.
+pub fn plan(width: u32, height: u32, fps: u32) -> Plan {
+    let w = width / 2 * 2;
+    let h = height / 2 * 2;
+    let hevc = w > 4096 || h > 2304;
+    let pixels = (w as u64).saturating_mul(h as u64).saturating_mul(fps as u64);
+    let per_thousand: u64 = if hevc { 50 } else { 75 };
+    Plan { width: w, height: h, hevc, bits_per_second: (pixels / 1000).saturating_mul(per_thousand) }
+}

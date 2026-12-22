@@ -1,0 +1,141 @@
+//! What the engine has to do, run by both compilers' builds. Each entry that comes back
+//! is the name of a check that failed.
+use crate::mixer::{self, Mixer};
+use crate::picture;
+use crate::timeline::Timeline;
+
+pub fn run() -> Vec<&'static str> {
+    let mut failed: Vec<&'static str> = Vec::new();
+    let mut check = |ok: bool, name: &'static str| {
+        if !ok {
+            failed.push(name);
+        }
+    };
+    check(starts_with_the_first_picture(), "starts with the first picture");
+    check(pauses_are_cut_out(), "pauses are cut out");
+    check(an_early_pause_costs_nothing(), "an early pause costs nothing");
+    check(sources_are_summed(), "sources are summed");
+    check(gaps_are_silence(), "gaps are silence");
+    check(jitter_opens_no_gaps(), "jitter opens no gaps");
+    check(late_sound_is_dropped(), "late sound is dropped");
+    check(broken_timestamps_are_ignored(), "broken timestamps are ignored");
+    check(small_rooms_lose_nothing(), "small rooms lose nothing");
+    check(loud_sums_do_not_clip(), "loud sums do not clip");
+    check(pictures_are_planned(), "pictures are planned");
+    failed
+}
+
+fn near(a: f32, b: f32) -> bool {
+    let d = a - b;
+    d < 0.0001 && d > -0.0001
+}
+
+fn at(v: &[f32], i: usize) -> f32 {
+    match v.get(i) {
+        Some(x) => *x,
+        None => 9.0,
+    }
+}
+
+fn tone(value: f32, frames: usize) -> Vec<f32> {
+    let mut v: Vec<f32> = Vec::new();
+    for _ in 0..frames * 2 {
+        v.push(value);
+    }
+    v
+}
+
+fn starts_with_the_first_picture() -> bool {
+    let mut t = Timeline::new();
+    let before = t.map(5).is_none();
+    t.begin(10);
+    t.begin(11);
+    before && t.map(9).is_none() && t.map(12) == Some(2)
+}
+
+fn pauses_are_cut_out() -> bool {
+    let mut t = Timeline::new();
+    t.begin(100);
+    t.pause(105);
+    let held = t.is_paused() && t.map(107).is_none() && t.elapsed(107) == 5;
+    t.resume(110);
+    let after = t.map(106).is_none() && t.map(111) == Some(6);
+    t.pause(112);
+    t.resume(120);
+    held && after && !t.is_paused() && t.elapsed(121) == 8
+}
+
+fn an_early_pause_costs_nothing() -> bool {
+    let mut t = Timeline::new();
+    t.pause(1);
+    t.resume(9);
+    t.begin(10);
+    t.elapsed(13) == 3
+}
+
+fn sources_are_summed() -> bool {
+    let mut m = Mixer::new(2);
+    m.add(0, &tone(0.25, 100), 0);
+    m.add(1, &tone(0.5, 50), 50);
+    let out = m.take(100, 1000);
+    out.len() == 200 && near(at(&out, 0), 0.25) && near(at(&out, 199), 0.75)
+}
+
+fn gaps_are_silence() -> bool {
+    let mut m = Mixer::new(1);
+    let quiet = m.take(480, 1000).len() == 960;
+    m.add(0, &tone(0.5, 100), 480);
+    m.add(0, &tone(0.5, 100), 5000);
+    let out = m.take(5100, 100000);
+    quiet && near(at(&out, 199), 0.5) && near(at(&out, 200), 0.0)
+        && near(at(&out, 9039), 0.0) && near(at(&out, 9040), 0.5)
+}
+
+fn jitter_opens_no_gaps() -> bool {
+    let mut m = Mixer::new(1);
+    let mut frame: u64 = 0;
+    for i in 0..20u64 {
+        m.add(0, &tone(0.5, 1000), frame + (i % 2) * 7);
+        frame += 1000;
+    }
+    m.take(20000, 40000).iter().all(|x: &f32| near(*x, 0.5))
+}
+
+fn late_sound_is_dropped() -> bool {
+    let mut m = Mixer::new(1);
+    let _ = m.take(1000, 4000);
+    m.add(0, &tone(0.5, 100), 950);
+    let out = m.take(1100, 4000);
+    near(at(&out, 98), 0.5) && near(at(&out, 100), 0.0)
+}
+
+fn broken_timestamps_are_ignored() -> bool {
+    let mut m = Mixer::new(1);
+    m.add(0, &tone(0.5, 10), u64::MAX - 3);
+    m.add(7, &tone(0.5, 10), 0);
+    let out = m.take(10, 100);
+    out.len() == 20 && near(at(&out, 0), 0.0)
+}
+
+fn small_rooms_lose_nothing() -> bool {
+    let mut m = Mixer::new(1);
+    m.add(0, &tone(0.5, 100), 0);
+    let first = m.take(100, 51);
+    let rest = m.take(100, 1000);
+    first.len() == 50 && rest.len() == 150 && m.position() == 100 && near(at(&rest, 149), 0.5)
+}
+
+fn loud_sums_do_not_clip() -> bool {
+    let mut m = Mixer::new(2);
+    m.add(0, &tone(-1.0, 10), 0);
+    m.add(1, &tone(-1.0, 10), 0);
+    let loudest = at(&m.take(10, 100), 0);
+    loudest >= -1.0 && loudest < -0.9 && mixer::level(i32::MIN) >= -1.0 && near(mixer::level(4194304), 0.5)
+}
+
+fn pictures_are_planned() -> bool {
+    let laptop = picture::plan(3024, 1964, 60);
+    let studio = picture::plan(5121, 2881, 60);
+    !laptop.hevc && laptop.width == 3024 && laptop.bits_per_second > 20000000
+        && studio.hevc && studio.width == 5120 && studio.height == 2880
+}
