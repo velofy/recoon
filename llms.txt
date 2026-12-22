@@ -1,8 +1,9 @@
 # Recoon
 
-> A free, open source screen recorder by Velofy for Mac and Windows. It records the whole screen at full resolution, with the webcam in a small rectangle that can be dragged anywhere. No account and no uploads.
+> A free, open source screen recorder by Velofy for Mac, Windows and Android. It records the whole screen at full resolution, with the webcam in a small rectangle that can be dragged anywhere. No account and no uploads.
 
 - Site: https://recoon.velofy.co/
 - Source: https://github.com/velofy/recoon (MIT)
 - Mac: https://github.com/velofy/recoon/releases/latest/download/Recoon-mac.dmg (macOS 15 or later, Apple silicon)
 - Windows: https://github.com/velofy/recoon/releases/latest/download/Recoon-windows-x64.exe (Windows 10 version 2004 or later, 64-bit)
+- Android: https://github.com/velofy/recoon/releases/latest/download/Recoon-android.apk (Android 10 or later)

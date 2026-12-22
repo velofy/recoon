@@ -6,12 +6,12 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Recoon by Velofy: record your screen, with you in the corner</title>
-<meta name="description" content="Record your whole screen at full resolution, with your webcam in a small rectangle you can drag anywhere. Free and open source, for Mac and Windows.">
+<meta name="description" content="Record your whole screen at full resolution, with your webcam in a small rectangle you can drag anywhere. Free and open source, for Mac, Windows and Android.">
 <link rel="canonical" href="https://recoon.velofy.co/">
 <meta name="author" content="Velofy">
 <meta name="theme-color" content="#0b1f52">
 <meta property="og:title" content="Recoon: your screen, with you in the corner">
-<meta property="og:description" content="Record your whole screen at full resolution, with your webcam in a small rectangle you can drag anywhere. Free and open source, for Mac and Windows.">
+<meta property="og:description" content="Record your whole screen at full resolution, with your webcam in a small rectangle you can drag anywhere. Free and open source, for Mac, Windows and Android.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Recoon by Velofy"><meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://recoon.velofy.co/">
 <meta property="og:image" content="https://recoon.velofy.co/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Your screen, with you in the corner. A mountain lake at first light, with a small camera rectangle over it.">
@@ -44,6 +44,7 @@
     <p class="gets">
       <a class="btn" data-os="mac" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-mac.dmg"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-mac"/></svg>Download for Mac</a>
       <a class="btn" data-os="win" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-windows-x64.exe"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-win"/></svg>Download for Windows</a>
+      <a class="btn" data-os="android" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-android.apk"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-android"/></svg>Download for Android</a>
     </p>
   </main>
   <div class="corner needs-js">
@@ -143,7 +144,10 @@ pub fn limit(size: u64) -&gt; u64
     </div>
     <div>
       <h3>Android</h3>
-      <p>It’s being built and tested now. Its button will be right here.</p>
+      <a class="btn" data-os="android" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-android.apk"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-android"/></svg>Download for Android</a>
+      <p>Android 10 or later. Open the file and allow your browser to install it.</p>
+      <p>Android asks for your consent before each recording. That is its rule, and a good one.</p>
+      <p>This is its first version. It passed on emulators, and still needs a test on a real phone.</p>
     </div>
     </div>
   </section>
@@ -152,8 +156,8 @@ pub fn limit(size: u64) -&gt; u64
 <section class="faq wrap" aria-labelledby="h-faq">
   <h2 id="h-faq">Questions</h2>
   <div>
-    <details><summary>Where do my videos go?</summary><p>Into a Recoon folder on your own machine, in Movies on a Mac, and in Videos on Windows. Each one is an ordinary MP4 file.</p></details>
-    <details><summary>Does it make a link that I can share, as Loom does?</summary><p>No. Recoon makes a file and leaves it with you. When a recording ends, choose Copy file and paste it into Slack, Mail or a chat.</p></details>
+    <details><summary>Where do my videos go?</summary><p>Into a Recoon folder on your own machine, in Movies on a Mac and on Android, and in Videos on Windows. Each one is an ordinary MP4 file.</p></details>
+    <details><summary>Does it make a link that I can share, as Loom does?</summary><p>No. Recoon makes a file and leaves it with you. When a recording ends, choose Copy file and paste it into Slack, Mail or a chat. On Android, choose Share.</p></details>
     <details><summary>How large are the files?</summary><p>One recording of ordinary work on a 14-inch MacBook Pro took about 25 MB a minute at 60 frames a second. A screen with a lot of movement takes more.</p></details>
     <details><summary>Which sounds are recorded?</summary><p>Your microphone and what the computer plays, mixed into one track, because most players play only the first track of a file. You can turn off either one.</p></details>
     <details><summary>Is it free?</summary><p>Yes. The source is on GitHub under the MIT licence.</p></details>

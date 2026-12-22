@@ -161,6 +161,7 @@ kbd { display: inline-block; min-width: 2.2em; margin-right: .3rem; padding: .16
   .dawn { object-position: 53% 100% }
   .cam { --cam: 200px }
   .top nav a:first-child { display: none }
+  html[data-os=win] .hero .btn[data-os=win], html[data-os=android] .hero .btn[data-os=android] { order: -1 }
   .corner { flex-wrap: wrap; gap: .625rem }
   .hint { max-width: 100% }
   .dock { position: static }
