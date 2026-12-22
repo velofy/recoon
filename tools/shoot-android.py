@@ -96,14 +96,19 @@ YES = r"While using the app|Allow only while using the app|Allow"
 NO = r"Don.t allow|Deny"
 
 
+START = r"Start now|Start|Start recording|Share screen|Share entire screen"
+
+
 def answer(refuse=()):
     """Answers the system's questions about access. Returns what it was asked."""
     asked = []
-    look(r"Allow .*\?", 6)
     for _ in range(8):
+        # The next question may take a moment. The one about recording comes last, and it is not answered here.
+        if not look(rf"Allow .*\?|{START}", 8):
+            break
         time.sleep(1)
         seen = nodes()
-        question = next((n[0] for n in seen if n[0] and re.search(r"^Allow .*\?$", n[0])), None)
+        question = next((n[0] for n in seen if re.search(r"^Allow .*\?$", n[0])), None)
         if not question:
             break
         asked.append(question)
@@ -117,13 +122,12 @@ def answer(refuse=()):
 
 def consent(name=None):
     """The system's own question before each recording. It cannot be skipped."""
-    start = r"Start now|Start|Start recording|Share screen|Share entire screen"
-    if not look(start):
+    if not look(START):
         shot("no-consent")
         raise RuntimeError("the system did not ask: %s" % [n[0] for n in nodes() if n[0]])
     if name:
         shot(name)
-    tap(start)
+    tap(START)
 
 
 def panel(button, name=None):
@@ -485,7 +489,8 @@ def without_sound():
     look("Share", 30)
     m = measure(fetch("silent"))
     expect(m["streams"] == 1 and m["audio"] is None, "with both sounds off, the video has no sound track")
-    expect(float(np.diff(m["times"]).min()) > 0.02, f"never more than 30 frames a second: the shortest lasts {np.diff(m['times']).min() * 1000:.1f} ms")
+    most = max(int(np.sum((m["times"] >= t) & (m["times"] < t + 1))) for t in m["times"])
+    expect(most <= 31, f"30 frames a second are the most: {most} in the busiest second")
     open_app()
     for choice in ("Microphone( OFF)?", r"Phone sound\n.*", "60 fps"):
         tap(choice)
