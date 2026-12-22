@@ -197,7 +197,7 @@ public final class MainActivity extends Activity {
     private void showTile() {
         boolean idle = RecordService.phase == RecordService.Phase.IDLE;
         boolean on = started && idle && settings.camera() && may(Manifest.permission.CAMERA);
-        findViewById(R.id.camera_options).setVisibility(settings.camera() ? View.VISIBLE : View.GONE);
+        findViewById(R.id.camera_options).setVisibility(settings.camera() && may(Manifest.permission.CAMERA) ? View.VISIBLE : View.GONE);
         if (on) {
             Size s = CameraTile.size(getWindowManager().getDefaultDisplay(), settings.cameraSize());
             if (tile == null) {

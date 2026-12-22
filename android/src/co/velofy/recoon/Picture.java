@@ -346,6 +346,7 @@ final class Picture {
             } catch (IllegalStateException e) {
                 return; // The encoder has stopped, which is reported where its output is read.
             }
+            Log.i(TAG, "resumed at " + engine.elapsed(System.nanoTime()) / 1_000_000 + " ms");
             fresh = seen;
             tick();
         });

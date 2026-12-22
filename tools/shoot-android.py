@@ -65,7 +65,8 @@ def look(pattern, wait=15):
     until = time.time() + wait
     while True:
         for n in nodes():
-            if re.fullmatch(pattern, n[0] or "") or re.fullmatch(pattern, n[1] or ""):
+            # Some systems write their buttons in capitals.
+            if re.fullmatch(pattern, n[0] or "", re.I) or re.fullmatch(pattern, n[1] or "", re.I):
                 return n
         if time.time() > until:
             return None
@@ -88,6 +89,7 @@ NO = r"Don.t allow|Deny"
 def answer(refuse=()):
     """Answers the system's questions about access. Returns what it was asked."""
     asked = []
+    look(r"Allow .*\?", 6)
     for _ in range(8):
         time.sleep(1)
         seen = nodes()
@@ -97,7 +99,7 @@ def answer(refuse=()):
         asked.append(question)
         no = any(word in question for word in refuse)
         for n in seen:
-            if re.fullmatch(NO if no else YES, n[0] or "") and "Button" in n[3]:
+            if re.fullmatch(NO if no else YES, n[0] or "", re.I) and "Button" in n[3]:
                 shell("input tap %d %d" % n[2])
                 break
     return asked
@@ -207,94 +209,223 @@ def sync(video, m):
     return flashes, beeps, apart
 
 
-def walk():
-    if os.path.exists("dist/Recoon-android.apk"):
-        adb("install", "-r", "dist/Recoon-android.apk")
-        adb("install", "-r", "build/Signal.apk")
-    shell("settings put global window_animation_scale 1", ok=False)
-    width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
-    print(f"Android API {API}, a screen of {width} x {height}")
+def record(pictures=None):
+    """From the main screen to a running recording. Returns when the answer to the system was given."""
+    tap("Record")
+    consent()
+    answered = time.time()
+    if pictures:
+        time.sleep(1.2)
+        shot(pictures)
+    until = answered + 15
+    while "Recording your screen" not in notifications() and time.time() < until:
+        time.sleep(0.2)
+    return answered
 
-    print("\n== The first time, and a recording without the camera")
-    shell("cmd uimode night no")
+
+def notifications():
+    return shell(f"dumpsys notification --noredact | grep -A60 'pkg={APP}' | grep -E 'android.(title|text)='", ok=False)
+
+
+def open_app():
     shell(f"am start -W -n {APP}/.MainActivity")
     time.sleep(3)
-    shot("1-first")
+
+
+def the_first_time(width, height):
+    shell("cmd uimode night no")
+    open_app()
+    shot("01-first")
     tap("Record")
     print("asked:", answer(refuse=["pictures"]))
-    consent("2-consent")
+    consent("02-consent")
     time.sleep(1.5)
-    shot("3-countdown-plain")
+    shot("03-countdown-plain")
     time.sleep(2.5)
     signal()
-    time.sleep(6)
-    shot("4-recording-plain")
-    panel("Stop", "5-notification")
+    time.sleep(5)
+    shot("04-recording-plain")
+    panel("Stop", "05-notification")
     expect(look("Share", 30) is not None, "the finished recording opens after Stop")
     time.sleep(1)
-    shot("6-done-plain")
+    shot("06-done-plain")
     m = measure(fetch("plain"))
-    expect((m["width"], m["height"]) == (width // 2 * 2, height // 2 * 2), "the video has the screen's own size")
-    expect(m["audio"] is not None and m["streams"] == 2, "one track of sound")
+    expect((m["width"], m["height"]) == (width // 2 * 2, height // 2 * 2), "without the camera's permission, the video has the screen's own size")
+    expect(m["audio"] is not None and m["streams"] == 2, "and one track of sound")
 
-    print("\n== Access to the camera, then a recording with it, with a pause")
+
+def access():
     tap("Back to Recoon")
     tap("Camera")
     print("asked:", answer())
-    if look("Allow, Appear on top", 5):
-        tap("Allow, Appear on top")
-        time.sleep(2)
-        shot("7-appear-on-top")
-        if look("Recoon", 1) and not look("Allow display over other apps", 1):
-            tap("Recoon")
-        if look("Allow display over other apps", 4):
-            tap("Allow display over other apps")
-        time.sleep(1)
+    tap("Allow, Appear on top")
+    time.sleep(2)
+    shot("07-appear-on-top")
+    if not look("Allow display over other apps", 1):
+        tap("Recoon")
+    tap("Allow display over other apps")
+    time.sleep(1)
     allowed = "allow" in shell(f"appops get {APP} SYSTEM_ALERT_WINDOW")
     expect(allowed, "the camera may appear on top, set in the system's own screen")
     if not allowed:
         shell(f"appops set {APP} SYSTEM_ALERT_WINDOW allow")
-    shell(f"am start -W -n {APP}/.MainActivity")
-    time.sleep(4)
-    shot("8-main-light")
+
+
+def looks():
+    open_app()
+    shot("08-main-light")
     shell("cmd uimode night yes")
-    time.sleep(4)
-    shot("9-main-dark")
+    time.sleep(3)
+    shot("09-main-dark")
     shell("cmd uimode night no")
-    time.sleep(2)
-    tap("Record")
-    consent()
-    time.sleep(1.2)
-    shot("10-countdown")
-    time.sleep(2.8)
+    shell("settings put system font_scale 1.8")
+    time.sleep(3)
+    shot("10-main-large-text")
+    shell("settings put system font_scale 1.0")
+    turn(1)
+    shot("11-main-turned")
+    turn(0)
+
+
+def turn(rotation):
+    shell("settings put system accelerometer_rotation 0")
+    shell(f"settings put system user_rotation {rotation}")
+    time.sleep(3)
+
+
+def with_the_camera(width, height):
+    answered = record("12-countdown")
     signal()
     time.sleep(6)
-    shot("11-recording")
-    panel("Pause")
-    time.sleep(0.5)
-    shot("12-paused")
-    time.sleep(4)
+    shot("13-recording")
+    pause = panel("Pause")
+    time.sleep(0.7)
+    expect("Paused at" in notifications(), "the notification says that it is paused")
+    shot("14-paused")
+    time.sleep(3)
+    resume = time.time()
     tap("Resume")
     shell("cmd statusbar collapse")
     time.sleep(3)
-    s = 160 * width // 411 // 2
-    shell(f"input swipe {width // 10 + s // 2} {height - height // 6} {width * 3 // 4} {height // 3 * 2} 600")
+    shell(f"input swipe {width // 6} {height - height // 7} {width * 3 // 4} {height // 3 * 2} 600")
+    time.sleep(2)
+    shot("15-dragged")
+    x, y = width * 3 // 4, height // 3 * 2
+    shell(f"input tap {x} {y} & input tap {x} {y}")
     time.sleep(3)
-    shot("13-dragged")
-    panel("Stop")
+    shot("16-larger")
+    stop = panel("Stop")
     look("Share", 30)
-    shot("14-done")
+    time.sleep(1)
+    shot("17-done")
     video = fetch("camera")
     m = measure(video)
     expect(m["codec"] == "h264" and (m["width"], m["height"]) == (width // 2 * 2, height // 2 * 2), "H.264 at the screen's own size")
     expect(m["audio"] is not None and abs(m["audio"]["seconds"] - m["seconds"]) < 0.1, "sound and picture have the same length")
-    sync(video, m)
-    for i, at in enumerate((1.5, m["seconds"] / 2, m["seconds"] - 4)):
-        frame(video, at, f"shots/api{API}-frame-{i + 1}.png")
+    expected = stop - answered - 3.2 - (resume - pause)
+    expect(abs(m["seconds"] - expected) < 2.5, f"the pause of {resume - pause:.1f} s is not in the video: {m['seconds']:.1f} s, about {expected:.1f} s expected")
+    resumed = [int(x) / 1000 for x in re.findall(r"resumed at (\d+) ms", shell("logcat -d -s Recoon:I"))]
+    near = [min(abs(k - r) for k in m["keys"]) for r in resumed]
+    expect(bool(near) and max(near) < 0.15, f"the picture after the pause is a key frame: resumed at {resumed}, nearest key {np.round(near, 3).tolist()} s away")
+    flashes, beeps, apart = sync(video, m)
+    expect(len(beeps) >= 4, "the phone's own sound is in the video")
+    expect(bool(apart) and abs(np.median(apart)) < 0.15, "sound and picture are together")
+    voice = tone(sound(video), 440)
+    print("440 Hz from the microphone: median", round(float(np.median(voice)), 4), ", present in", f"{np.mean(voice > 0.01):.0%}", "of the video")
+    for i, at in enumerate((2.5, resumed[0] + 0.2 if resumed else 5, m["seconds"] - 5)):
+        frame(video, at, f"shots/api{API}-18-frame-{i + 1}.png")
 
-    print("\n== What the system says")
-    print(shell("logcat -d -s Recoon:* AndroidRuntime:E", ok=False)[-6000:])
-    expect("co.velofy.recoon" not in shell("logcat -d -b crash", ok=False), "nothing crashed")
+
+def after_it():
+    tap("Play")
+    time.sleep(3)
+    shot("19-playing")
+    tap("Share")
+    time.sleep(3)
+    shot("20-share")
+    shell("input keyevent KEYCODE_BACK")
+    time.sleep(1)
+    before = newest()
+    tap("Delete")
+    time.sleep(1)
+    shot("21-delete")
+    tap("Delete")
+    time.sleep(2)
+    expect(newest() != before, "Delete removes the file")
+    expect(look("Record", 10) is not None, "and leads back to the main screen")
+
+
+def turned_and_locked(width, height):
+    open_app()
+    record()
+    signal()
+    time.sleep(2)
+    turn(1)
+    shot("22-turned")
+    turn(0)
+    shell("input keyevent KEYCODE_SLEEP")
+    time.sleep(3)
+    said = notifications()
+    saved = "Recording saved" in said
+    expect("Paused at" in said or saved, "with the screen off, the recording waits or is saved: " + said.strip().replace("\n", " "))
+    shell("input keyevent KEYCODE_WAKEUP")
+    shell("wm dismiss-keyguard")
+    time.sleep(3)
+    if not saved:
+        expect("Recording your screen" in notifications(), "it goes on when the phone is unlocked")
+        shot("23-unlocked")
+        adb("root")
+        time.sleep(3)
+        adb("wait-for-device")
+        apk = shell(f"pm path {SIGNAL}").strip().split(":", 1)[1]
+        print(shell(f"CLASSPATH={apk} app_process / co.velofy.signal.EndSharing 2>&1", ok=False).strip()[-600:])
+    expect(look("Android ended the recording.*", 30) is not None, "when the system ends the sharing, the recording is saved and shown")
+    shot("24-ended")
+    video = fetch("turned")
+    m = measure(video)
+    expect((m["width"], m["height"]) == (width // 2 * 2, height // 2 * 2), "the video keeps its size while the phone turns")
+    frame(video, 4.5, f"shots/api{API}-25-frame-turned.png")
+
+
+def too_large():
+    shell("wm size 1440x3200")
+    shell("wm density 560")
+    time.sleep(4)
+    open_app()
+    record()
+    signal()
+    time.sleep(3)
+    panel("Stop")
+    expect(look("Your screen has 1440 . 3200 pixels.*", 30) is not None, "it says so when the encoder takes no such size")
+    shot("26-smaller")
+    video = fetch("large")
+    m = measure(video)
+    print("a screen of 1440 x 3200 became", m["width"], "x", m["height"])
+    expect(m["height"] < 3200 and abs(m["width"] / m["height"] - 1440 / 3200) < 0.003, "the smaller video has the screen's shape")
+    shell("wm size reset")
+    shell("wm density reset")
+    time.sleep(3)
+
+
+def walk():
+    if os.path.exists("dist/Recoon-android.apk"):
+        adb("install", "-r", "dist/Recoon-android.apk")
+        adb("install", "-r", "build/Signal.apk")
+    width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
+    print(f"Android API {API}, a screen of {width} x {height}")
+    for part in (lambda: the_first_time(width, height), access, looks, lambda: with_the_camera(width, height), after_it,
+                 lambda: turned_and_locked(width, height), too_large):
+        name = part.__name__ if part.__name__ != "<lambda>" else part.__code__.co_names[0]
+        print(f"\n== {name.replace('_', ' ')}", flush=True)
+        try:
+            part()
+        except Exception as e:
+            expect(False, f"{name}: {e!r}"[:1500])
+            shot("error-" + name)
+            shell("cmd statusbar collapse", ok=False)
+    print("\n== what the system says")
+    print(shell("logcat -d -s Recoon:* AndroidRuntime:E", ok=False)[-8000:])
+    expect(APP not in shell("logcat -d -b crash", ok=False), "nothing crashed")
 
 
 if __name__ == "__main__":
@@ -302,11 +433,6 @@ if __name__ == "__main__":
         for name in sys.argv[2:]:
             sync(name, measure(name))
     else:
-        try:
-            walk()
-        except Exception as e:
-            failures.append(repr(e))
-            shot("error")
-            print(shell("logcat -d", ok=False)[-20000:])
+        walk()
     print("\n" + ("\n".join(["Failed:"] + failures) if failures else "Everything passed."))
     sys.exit(bool(failures))
