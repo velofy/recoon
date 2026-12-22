@@ -1,0 +1,53 @@
+name: Windows
+on:
+  push:
+    branches: [windows]
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            windows/target
+          key: windows-${{ hashFiles('windows/Cargo.lock') }}-${{ hashFiles('windows/src/**', 'core/**') }}
+          restore-keys: windows-${{ hashFiles('windows/Cargo.lock') }}-
+      - run: cargo test --release
+      - run: cargo build --release
+      - run: Copy-Item target/release/Recoon.exe ../Recoon-windows-x64.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: Recoon-windows-x64.exe }
+
+  spike:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: windows }
+      - run: |
+          [Environment]::OSVersion.Version; (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion").UBR
+          Get-CimInstance Win32_VideoController | Format-List Name, CurrentHorizontalResolution, CurrentVerticalResolution, CurrentRefreshRate
+          Get-CimInstance Win32_SoundDevice | Format-List Name; Get-Service Audiosrv, AudioEndpointBuilder, FrameServer -ErrorAction Continue
+          query session; [Environment]::UserInteractive; nproc
+          Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts" | Out-String -Stream | Select-String "Segoe"
+          (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+      - run: |
+          $p = Start-Process .\Recoon-windows-x64.exe "--selftest 5 out.mp4" -PassThru -Wait -RedirectStandardOutput log.txt -RedirectStandardError err.txt
+          Get-Content log.txt, err.txt; "exit $($p.ExitCode)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: spike, path: "*.mp4" }
