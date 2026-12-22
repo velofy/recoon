@@ -7,8 +7,6 @@ use windows::core::{GUID, HSTRING, Interface, Result};
 
 use crate::clock::SECOND;
 
-/// Puts the index at the front of the file, so that a web player can start at once.
-const MF_MPEG4SINK_MOOV_BEFORE_MDAT: GUID = GUID::from_u128(0xf672e3ac_e1e6_4f10_b5ec_5f3b30828816);
 const AUDIO_RATE: u32 = recoon_core::mixer::RATE as u32;
 
 /// How the video is encoded on this computer.
@@ -91,8 +89,6 @@ impl Writer {
             // Never make the capture wait for the encoder. The recorder watches the queue itself.
             options.SetUINT32(&MF_SINK_WRITER_DISABLE_THROTTLING, 1)?;
             options.SetGUID(&MF_TRANSCODE_CONTAINERTYPE, &MFTranscodeContainerType_MPEG4)?;
-            options.SetUINT32(&MF_MPEG4SINK_MOOV_BEFORE_MDAT, 1)?;
-            // Readable as well, because moving the index to the front reads the file again.
             let file = match path {
                 Some(path) => MFCreateFile(MF_ACCESSMODE_READWRITE, MF_OPENMODE_DELETE_IF_EXIST, MF_FILEFLAGS_NONE, &HSTRING::from(path))?,
                 // Windows deletes this one when it is closed.

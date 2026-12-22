@@ -186,9 +186,8 @@ impl Capture {
         let session = pool.CreateCaptureSession(&item)?;
         // Windows 11 can leave out its yellow border. Windows 10 always shows it.
         if let Ok(asked) = GraphicsCaptureAccess::RequestAccessAsync(GraphicsCaptureAccessKind::Borderless) {
-            let allowed = asked.join();
-            let set = session.SetIsBorderRequired(false);
-            println!("border: {allowed:?} {set:?}");
+            let _ = asked.join();
+            let _ = session.SetIsBorderRequired(false);
         }
         let _ = session.SetIsCursorCaptureEnabled(true);
         session.StartCapture()?;

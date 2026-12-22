@@ -3,6 +3,13 @@ $ErrorActionPreference = "Stop"
 New-Item -ItemType Directory -Force videos | Out-Null
 $exe = (Resolve-Path Recoon-windows-x64.exe).Path
 
+# Windows 11 lets desktop apps leave out the yellow border. Windows Server has that turned off.
+$border = "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\graphicsCaptureWithoutBorder"
+foreach ($key in $border, "$border\NonPackaged") {
+    New-Item -Force $key | Out-Null
+    Set-ItemProperty $key Value Allow
+}
+
 # Ends a program that hangs, after a picture of the screen, which often shows why.
 function Fail($p, $name) {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing

@@ -2,6 +2,13 @@
 $ErrorActionPreference = "Stop"
 New-Item -ItemType Directory -Force shots | Out-Null
 $exe = (Resolve-Path Recoon-windows-x64.exe).Path
+
+# Windows 11 lets desktop apps leave out the yellow border. Windows Server has that turned off.
+$border = "HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\graphicsCaptureWithoutBorder"
+foreach ($key in $border, "$border\NonPackaged") {
+    New-Item -Force $key | Out-Null
+    Set-ItemProperty $key Value Allow
+}
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type -Namespace Native -Name Keys -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, System.UIntPtr extra);
@@ -54,6 +61,9 @@ Shoot "screen-finished"
 $videos = Join-Path ([Environment]::GetFolderPath("MyVideos")) "Recoon"
 Get-ChildItem $videos | Out-String | Write-Host
 if (@(Get-ChildItem "$videos/Recoon 20*.mp4").Count -ne 1) { throw "no video in $videos" }
+# Closing the video shows the main window again. Closing that ends Recoon.
+taskkill /pid $p.Id | Out-Null; Start-Sleep 2
+Shoot "screen-after"
 taskkill /pid $p.Id | Out-Null
 if (!$p.WaitForExit(5000)) { throw "Recoon did not close" }
 Get-ItemProperty HKCU:\Software\Velofy\Recoon -ErrorAction SilentlyContinue | Out-String | Write-Host
