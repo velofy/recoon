@@ -44,6 +44,8 @@ import java.util.concurrent.FutureTask;
 final class Picture {
     private static final String TAG = "Recoon";
     private static final long SECOND = 1_000_000_000L;
+    /** A player can jump to a key frame, so there is one at least this often. */
+    private static final long KEYS = 2 * SECOND;
 
     private final Engine engine;
     private final Mp4 file;
@@ -72,7 +74,7 @@ final class Picture {
     private EGLSurface target = EGL14.EGL_NO_SURFACE;
     private int matrixAt;
     private boolean seen, fresh;
-    private long last = -1, due;
+    private long last = -1, due, keyDue = KEYS;
     private int frames;
 
     Picture(Engine engine, Mp4 file, int fps, Runnable broken) {
@@ -135,7 +137,8 @@ final class Picture {
         f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
         f.setInteger(MediaFormat.KEY_BIT_RATE, bits);
         f.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
-        f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2);
+        // Encoders count this in frames and expect a steady rate, which a screen does not have. draw() asks by the clock.
+        f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 10);
         f.setInteger(MediaFormat.KEY_PRIORITY, 0);
         f.setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0);
         f.setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709);
@@ -322,6 +325,10 @@ final class Picture {
             again(frameLength);
             return;
         }
+        if (at >= keyDue) {
+            askForKey();
+            keyDue = at + KEYS;
+        }
         GLES20.glUniformMatrix4fv(matrixAt, 1, false, matrix, 0);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
         EGLExt.eglPresentationTimeANDROID(egl, target, at);
@@ -333,19 +340,23 @@ final class Picture {
         again(SECOND);
     }
 
+    private void askForKey() {
+        Bundle key = new Bundle();
+        key.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
+        try {
+            codec.setParameters(key);
+        } catch (IllegalStateException e) {
+            Log.w(TAG, "the encoder has stopped", e); // write() reports it.
+        }
+    }
+
     void pause() { engine.pause(System.nanoTime()); }
 
     /** The first picture after a pause is a key frame, and it shows the screen as it is now. */
     void resume() {
         handler.post(() -> {
             engine.resume(System.nanoTime());
-            Bundle key = new Bundle();
-            key.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
-            try {
-                codec.setParameters(key);
-            } catch (IllegalStateException e) {
-                return; // The encoder has stopped, which is reported where its output is read.
-            }
+            keyDue = 0;
             Log.i(TAG, "resumed at " + engine.elapsed(System.nanoTime()) / 1_000_000 + " ms");
             fresh = seen;
             tick();

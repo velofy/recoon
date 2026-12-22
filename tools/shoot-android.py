@@ -168,7 +168,7 @@ def measure(video):
     packets = json.loads(run("ffprobe", "-v", "error", "-select_streams", "v", "-show_entries", "packet=pts_time,flags,size", "-of", "json", video))["packets"]
     times = np.array([float(x["pts_time"]) for x in packets])
     keys = [float(x["pts_time"]) for x in packets if "K" in x["flags"]]
-    complaints = subprocess.run(["ffmpeg", "-v", "warning", "-xerror", "-i", video, "-f", "null", "-"], capture_output=True).stderr.decode().strip()
+    complaints = subprocess.run(["ffmpeg", "-v", "warning", "-xerror", "-i", video, "-fps_mode", "passthrough", "-enc_time_base", "demux", "-f", "null", "-"], capture_output=True).stderr.decode().strip()
     m = dict(codec=v["codec_name"], profile=v.get("profile"), width=v["width"], height=v["height"], seconds=float(v["duration"]), frames=len(times),
              times=times, keys=keys, longest=float(np.diff(times).max()) if len(times) > 1 else 0, bits=int(v.get("bit_rate", 0)), colour=v.get("color_space"),
              audio=a and dict(codec=a["codec_name"], rate=a["sample_rate"], channels=a["channels"], seconds=float(a["duration"])),
@@ -270,7 +270,7 @@ def the_first_time(width, height):
 
 def access():
     tap("Back to Recoon")
-    tap("Camera")
+    tap("Camera( OFF)?")
     print("asked:", answer())
     if not look("Allow, Appear on top", 3):
         expect(int(API) >= 30, "Android lends the place on top to an app that records, so Recoon does not ask for it")
@@ -335,6 +335,7 @@ def with_the_camera(width, height):
     video = fetch("camera")
     m = measure(video)
     right_size(m, width, height, f"{m['codec']} at the screen's own size")
+    expect(float(np.diff(m["keys"]).max()) < 3.2, f"a key frame at least every 3 s: {np.round(np.diff(m['keys']), 2).tolist()}")
     expect(m["audio"] is not None and abs(m["audio"]["seconds"] - m["seconds"]) < 0.1, "sound and picture have the same length")
     expected = stop - answered - 3.2 - (resume - pause)
     expect(abs(m["seconds"] - expected) < 2.5, f"the pause of {resume - pause:.1f} s is not in the video: {m['seconds']:.1f} s, about {expected:.1f} s expected")
