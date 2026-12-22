@@ -1,8 +1,8 @@
 # Recoon
 
 Records your screen at full resolution, with your webcam in a small rectangle that you can drag
-anywhere. For Mac and Windows. Videos stay on your computer, in a `Recoon` folder inside Movies or
-Videos. No account, and no network code.
+anywhere. For Mac, Windows and Android. Videos stay on your own machine, in a `Recoon` folder inside
+Movies or Videos. No account, and no network code.
 
 Download it at [recoon.velofy.co](https://recoon.velofy.co/).
 
@@ -21,6 +21,10 @@ machines without a sound card, a webcam or a graphics card, so three things are 
 PC: the computer's sound, real webcams, and the graphics card's encoder. Windows 10 may show a yellow
 border around the screen while Recoon records.
 
+The Android app needs Android 10 or later. It is tested on emulators with Android 10, 14 and 15, and
+untested on a real phone. Android asks for your consent before each recording. Some apps don't share
+their sound, and on Android 10 a recording ends at about 3.9 GB.
+
 ## Install
 
 **Mac:** open `Recoon-mac.dmg` and drag Recoon to Applications. The app isn't notarised by Apple, so
@@ -30,12 +34,17 @@ Open Anyway. Then allow screen recording, camera and microphone when Recoon asks
 **Windows:** open `Recoon-windows-x64.exe`. There is nothing to install. The file isn't signed, so
 SmartScreen warns the first time: choose More info, then Run anyway.
 
+**Android:** open `Recoon-android.apk` and allow your browser to install it. The certificate of the
+released app has the SHA-256 digest
+`419942abff6c3eda8ded29eea338ba84441b2883487f9ef6e1aa356340d9a6d3`.
+
 ## How it is built
 
 - `core/` is the engine, in [Rattle](https://github.com/anthropics/rattle): the video's clock, the
   sound mixer and the encoding plan.
 - `Sources/` is the Mac app, in Swift: capture, the camera, encoding and the interface.
 - `windows/` is the Windows app, in Rust.
+- `android/` is the Android app, in Java.
 
 The Rattle compiler proves the engine memory safe, and proves the contracts in `core/src/kernel.rt`:
 the video's time never runs ahead of the clock, a copy never passes the end of its target, and a
@@ -46,6 +55,7 @@ compile the same files with rustc. The proof doesn't cover that build, the inter
 ```sh
 scripts/build-app.sh        # dist/Recoon.app and the disk image
 (cd windows && cargo build --release)   # Recoon.exe, on Windows
+tools/package-android.sh    # dist/Recoon-android.apk, with the Android SDK and NDK
 (cd core && cargo test)     # the engine's checks
 tools/rattle.sh prove       # the proof, in a container
 ```
