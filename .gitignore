@@ -7,3 +7,4 @@ build/
 # The key that signs the Android app. It never goes into git.
 .signing/
 *.p12
+windows/target/

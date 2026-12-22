@@ -1,0 +1,108 @@
+name: Windows
+on:
+  push:
+    branches: [windows]
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            windows/target
+          key: windows-test-${{ hashFiles('windows/Cargo.lock') }}
+      - name: The engine's checks
+        run: cargo test
+        working-directory: core
+      - run: cargo test
+        working-directory: windows
+
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            windows/target
+          key: windows-build-${{ hashFiles('windows/Cargo.lock') }}
+      - run: cargo build --release
+        working-directory: windows
+      - run: Copy-Item windows/target/release/Recoon.exe Recoon-windows-x64.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: Recoon-windows-x64.exe }
+
+  record:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: windows }
+      - run: tools/record-windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: videos-windows, path: videos }
+
+  # These machines have no sound card, so this one gets a virtual cable: what is played goes to
+  # the speakers and comes back as a microphone.
+  sound:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: windows }
+      - uses: LABSN/sound-ci-helpers@8d23f568d34e481a2ce2bc94445795476d29b53a
+      - run: tools/sound-windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: videos-windows-sound, path: videos }
+
+  check:
+    needs: [record, sound, pictures]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { pattern: "videos-windows*", merge-multiple: true, path: videos }
+      # A package mirror hangs now and then.
+      - run: |
+          for try in 1 2 3; do
+            sudo timeout 150 sh -c 'apt-get update -q && apt-get install -qy ffmpeg > /dev/null' && break
+          done
+          ffmpeg -version | head -1
+      - run: python3 tools/check-windows.py videos
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: frames-windows, path: "videos/*.png" }
+
+  pictures:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: windows }
+      - run: tools/shoot-windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shot-windows, path: "shots/*.png" }
+      - uses: actions/upload-artifact@v4
+        with: { name: videos-windows-shortcuts, path: videos/shortcuts.mp4 }
