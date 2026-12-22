@@ -173,6 +173,8 @@ final class CameraWindow {
                 // A finger that taps moves a little too.
                 dragged[0] |= Math.hypot(x - at.x, y - at.y) > slop;
                 if (dragged[0]) place(x, y);
+            } else if (e.getActionMasked() == MotionEvent.ACTION_UP && dragged[0]) {
+                place(x, y); // A busy phone may leave out the last moves.
             }
             taps.onTouchEvent(e);
             return true;
