@@ -41,6 +41,18 @@ function Record($name, $more) {
     if ($p.ExitCode) { throw "$name ended with $($p.ExitCode)" }
 }
 
+# Another program listens to the same speaker, to tell a fault of Recoon from one of this machine.
+function Reference($name) {
+    pip install --quiet --disable-pip-version-check soundcard==0.4.5 "numpy<2.3" | Out-Null
+    $p = Start-Process python "tools/hear-windows.py videos/$name.reference" -PassThru -NoNewWindow
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    while (!$p.HasExited -and $timer.Elapsed.TotalSeconds -lt 40) { $player.PlaySync(); Start-Sleep -Milliseconds 400 }
+    if (!$p.HasExited) { $p.Kill() }
+    if (!(Test-Path "videos/$name.reference")) { throw "the other program did not run" }
+    Get-Content "videos/$name.reference" | Write-Host
+}
+
 Record computer "--no-microphone"
+Reference computer
 Record microphone "--no-computer-sound"
 Record both ""

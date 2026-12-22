@@ -8,7 +8,7 @@ use std::thread::JoinHandle;
 
 use windows::Win32::Foundation::*;
 use windows::Win32::Graphics::Dwm::*;
-use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, MONITOR_DEFAULTTONEAREST, MonitorFromWindow, PAINTSTRUCT};
+use windows::Win32::Graphics::Gdi::{BeginPaint, EndPaint, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow, PAINTSTRUCT};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Power::*;
 use windows::Win32::System::Shutdown::{ShutdownBlockReasonCreate, ShutdownBlockReasonDestroy};
@@ -231,7 +231,12 @@ impl Window {
                 Some(d) => self.put(d.work.left + (d.work.right - d.work.left - w) / 2,
                                     (d.work.top + (d.work.bottom - d.work.top - h) / 2).max(d.work.top), w, h),
                 None => {
-                    let _ = SetWindowPos(self.hwnd, None, 0, 0, w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOMOVE);
+                    // A window that grows moves up, so that it never runs under the taskbar.
+                    let (mut now, mut info) = (RECT::default(), MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() });
+                    let _ = GetWindowRect(self.hwnd, &mut now);
+                    let known = GetMonitorInfoW(MonitorFromWindow(self.hwnd, MONITOR_DEFAULTTONEAREST), &mut info).as_bool();
+                    let top = if known && h > now.bottom - now.top { now.top.min(info.rcWork.bottom - h).max(info.rcWork.top) } else { now.top };
+                    let _ = SetWindowPos(self.hwnd, None, now.left, top, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
                 }
             }
         }

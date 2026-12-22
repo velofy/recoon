@@ -74,7 +74,7 @@ jobs:
         with: { name: videos-windows-sound, path: videos }
 
   check:
-    needs: [record, sound]
+    needs: [record, sound, pictures]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -99,3 +99,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shot-windows, path: "shots/*.png" }
+      - uses: actions/upload-artifact@v4
+        with: { name: videos-windows-shortcuts, path: videos/shortcuts.mp4 }

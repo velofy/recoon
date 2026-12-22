@@ -88,6 +88,8 @@ Shoot "screen-finished"
 $videos = Join-Path ([Environment]::GetFolderPath("MyVideos")) "Recoon"
 Get-ChildItem $videos | Out-String | Write-Host
 if (@(Get-ChildItem "$videos/Recoon 20*.mp4").Count -ne 1) { throw "no video in $videos" }
+New-Item -ItemType Directory -Force videos | Out-Null
+Copy-Item "$videos/Recoon 20*.mp4" videos/shortcuts.mp4
 # Closing the video shows the main window again. Closing that ends Recoon.
 taskkill /pid $p.Id | Out-Null; Start-Sleep 2
 Shoot "screen-after"
