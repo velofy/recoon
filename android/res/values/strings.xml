@@ -5,7 +5,7 @@
   <string name="camera">Camera</string>
   <string name="microphone">Microphone</string>
   <string name="phone_sound">Phone sound</string>
-  <string name="phone_sound_about">Some apps keep theirs out of recordings.</string>
+  <string name="phone_sound_about">Some apps don\u2019t share theirs.</string>
   <string name="frame_rate">Frame rate</string>
   <string name="fps_60">60 fps</string>
   <string name="fps_30">30 fps</string>
@@ -71,5 +71,6 @@
   <string name="why_encoder">The phone\u2019s video encoder stopped, so Recoon saved the recording up to there.</string>
   <string name="less_pixels">Your screen has %1$d \u00d7 %2$d pixels. This phone can\u2019t encode that many, so the video is smaller.</string>
   <string name="no_phone_sound">This phone did not let Recoon record its sound.</string>
+  <string name="no_camera">Android did not let your camera appear on top, so it is not in this video.</string>
   <string name="no_microphone">The microphone could not be opened.</string>
 </resources>

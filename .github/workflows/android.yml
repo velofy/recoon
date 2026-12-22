@@ -30,9 +30,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 29, target: default }
-          - { api: 34, target: default }
-          - { api: 35, target: google_apis }
+          - { api: 29, target: default, profile: pixel_2 }
+          - { api: 34, target: default, profile: pixel_2 }
+          - { api: 35, target: google_apis, profile: pixel_6 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -54,7 +54,7 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: ${{ matrix.target }}
-          profile: pixel_6
+          profile: ${{ matrix.profile }}
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front emulated -allow-host-audio
           script: /usr/bin/python3 tools/shoot-android.py

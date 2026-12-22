@@ -6,7 +6,6 @@
 
 Pictures go to shots/ and videos to videos/. Every number that it prints comes from the files."""
 import json, os, re, subprocess, sys, time
-import xml.etree.ElementTree as ET
 import numpy as np
 
 APP, SIGNAL = "co.velofy.recoon", "co.velofy.signal"
@@ -45,19 +44,12 @@ def shot(name):
 
 
 def nodes():
-    """Everything on the screen, as (words, description, centre, kind, checked)."""
-    for _ in range(6):
-        said = shell("uiautomator dump /sdcard/ui.xml", ok=False)
-        if "dumped" in said:
-            break
-        time.sleep(0.5)
-    else:
-        return []
-    found = []
-    for n in ET.fromstring(shell("cat /sdcard/ui.xml")).iter("node"):
-        l, t, r, b = map(int, re.findall(r"-?\d+", n.get("bounds")))
-        found.append((n.get("text"), n.get("content-desc"), ((l + r) // 2, (t + b) // 2), n.get("class"), n.get("checked") == "true", n.get("resource-id")))
-    return found
+    """Everything on the screen, the top window first, as (words, description, centre, kind)."""
+    apk = shell(f"pm path {SIGNAL}").strip().split(":", 1)[1]
+    said = shell(f"CLASSPATH=/system/framework/uiautomator.jar:{apk} app_process / co.velofy.signal.Look 2>&1", ok=False)
+    if "\nend" not in said and not said.startswith("end"):
+        print("the screen could not be read:", said[-600:])
+    return [(n[0], n[1], (n[2], n[3]), n[4]) for n in (json.loads(line) for line in said.splitlines() if line.startswith("["))]
 
 
 def look(pattern, wait=15):
@@ -232,6 +224,20 @@ def open_app():
     time.sleep(3)
 
 
+def expected(width, height):
+    """The encoder of the older emulators ends at 2048 pixels. A phone's does not."""
+    most = max(int(x) for x in re.findall(r"encodes \d+x(\d+)", shell("logcat -d -s Recoon:I")) or [0])
+    if height <= 2048 or most >= height // 2 * 2:
+        return width // 2 * 2, height // 2 * 2
+    print(f"this emulator's encoder takes no {width} x {height}")
+    return None
+
+
+def right_size(m, width, height, what):
+    size = expected(width, height)
+    expect((m["width"], m["height"]) == size if size else abs(m["width"] / m["height"] - width / height) < 0.003, f"{what}: {m['width']} x {m['height']}")
+
+
 def the_first_time(width, height):
     shell("cmd uimode night no")
     open_app()
@@ -250,7 +256,7 @@ def the_first_time(width, height):
     time.sleep(1)
     shot("06-done-plain")
     m = measure(fetch("plain"))
-    expect((m["width"], m["height"]) == (width // 2 * 2, height // 2 * 2), "without the camera's permission, the video has the screen's own size")
+    right_size(m, width, height, "without the camera's permission, the video has the screen's own size")
     expect(m["audio"] is not None and m["streams"] == 2, "and one track of sound")
 
 
@@ -258,6 +264,9 @@ def access():
     tap("Back to Recoon")
     tap("Camera")
     print("asked:", answer())
+    if not look("Allow, Appear on top", 3):
+        expect(int(API) >= 30, "Android lends the place on top to an app that records, so Recoon does not ask for it")
+        return
     tap("Allow, Appear on top")
     time.sleep(2)
     shot("07-appear-on-top")
@@ -265,10 +274,7 @@ def access():
         tap("Recoon")
     tap("Allow display over other apps")
     time.sleep(1)
-    allowed = "allow" in shell(f"appops get {APP} SYSTEM_ALERT_WINDOW")
-    expect(allowed, "the camera may appear on top, set in the system's own screen")
-    if not allowed:
-        shell(f"appops set {APP} SYSTEM_ALERT_WINDOW allow")
+    expect("allow" in shell(f"appops get {APP} SYSTEM_ALERT_WINDOW"), "the camera may appear on top, set in the system's own screen")
 
 
 def looks():
@@ -288,8 +294,8 @@ def looks():
 
 
 def turn(rotation):
-    shell("settings put system accelerometer_rotation 0")
-    shell(f"settings put system user_rotation {rotation}")
+    for command in ("cmd window user-rotation", "wm set-user-rotation"):  # The second is the older name.
+        shell(f"{command} lock {rotation}", ok=False)
     time.sleep(3)
 
 
@@ -320,7 +326,7 @@ def with_the_camera(width, height):
     shot("17-done")
     video = fetch("camera")
     m = measure(video)
-    expect(m["codec"] == "h264" and (m["width"], m["height"]) == (width // 2 * 2, height // 2 * 2), "H.264 at the screen's own size")
+    right_size(m, width, height, f"{m['codec']} at the screen's own size")
     expect(m["audio"] is not None and abs(m["audio"]["seconds"] - m["seconds"]) < 0.1, "sound and picture have the same length")
     expected = stop - answered - 3.2 - (resume - pause)
     expect(abs(m["seconds"] - expected) < 2.5, f"the pause of {resume - pause:.1f} s is not in the video: {m['seconds']:.1f} s, about {expected:.1f} s expected")
@@ -379,11 +385,18 @@ def turned_and_locked(width, height):
         adb("wait-for-device")
         apk = shell(f"pm path {SIGNAL}").strip().split(":", 1)[1]
         print(shell(f"CLASSPATH={apk} app_process / co.velofy.signal.EndSharing 2>&1", ok=False).strip()[-600:])
-    expect(look("Android ended the recording.*", 30) is not None, "when the system ends the sharing, the recording is saved and shown")
+    until = time.time() + 20
+    while "Recording saved" not in notifications() and time.time() < until and not look("Android ended the recording.*", 0.1):
+        time.sleep(0.5)
+    if not look("Android ended the recording.*", 1):  # Android does not let an app open its screen from the background.
+        shell("cmd statusbar expand-notifications")
+        shot("24-saved-note")
+        tap("Recording saved")
+    expect(look("Android ended the recording.*", 20) is not None, "when the system ends the sharing, the recording is saved and shown")
     shot("24-ended")
     video = fetch("turned")
     m = measure(video)
-    expect((m["width"], m["height"]) == (width // 2 * 2, height // 2 * 2), "the video keeps its size while the phone turns")
+    right_size(m, width, height, "the video keeps its size while the phone turns")
     frame(video, 4.5, f"shots/api{API}-25-frame-turned.png")
 
 

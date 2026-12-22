@@ -89,7 +89,7 @@ public final class RecordService extends Service {
     private Uri file;
     private ParcelFileDescriptor out;
     private PowerManager.WakeLock awake;
-    private boolean pausedByScreen;
+    private boolean pausedByScreen, cameraRefused;
 
     private final MediaProjection.Callback ended = new MediaProjection.Callback() {
         @Override
@@ -158,7 +158,8 @@ public final class RecordService extends Service {
         problem = null;
         notes.cancel(SAVED);
         boolean sound = may(Manifest.permission.RECORD_AUDIO) && (settings.microphone() || settings.phoneSound());
-        boolean picture = settings.camera() && may(Manifest.permission.CAMERA) && Settings.canDrawOverlays(this);
+        boolean picture = settings.camera() && may(Manifest.permission.CAMERA);
+        cameraRefused = false;
         phase = Phase.COUNTDOWN;
         count = 3;
         try {
@@ -179,12 +180,14 @@ public final class RecordService extends Service {
         }
         if (picture) {
             try {
-                camera = new CameraWindow(this);
-                camera.show();
-            } catch (RuntimeException e) { // The permission was taken back a moment ago.
+                CameraWindow c = new CameraWindow(this);
+                c.show();
+                camera = c;
+            } catch (RuntimeException e) { // Recoon may not appear on top.
                 Log.w(TAG, "the camera's window did not open", e);
-                camera = null;
+                cameraRefused = true;
             }
+            settings.topRefused(cameraRefused);
         }
         awake = getSystemService(PowerManager.class).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "recoon:recording");
         awake.acquire();
@@ -265,6 +268,7 @@ public final class RecordService extends Service {
             failed(getString(R.string.did_not_start, why(e)));
             return;
         }
+        if (cameraRefused) recorder.notes.add(getString(R.string.no_camera));
         pausedByScreen = false;
         go(Phase.RECORDING);
         main.postDelayed(this::look, 2000);
@@ -359,8 +363,8 @@ public final class RecordService extends Service {
                 if (why != null) r.notes.add(0, why);
                 saved = file;
                 savedNotes = r.notes;
-                end();
                 tell(why);
+                end();
                 go(Phase.IDLE);
                 stopSelf();
             });

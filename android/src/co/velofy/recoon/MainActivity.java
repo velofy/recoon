@@ -3,6 +3,7 @@ package co.velofy.recoon;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.AppOpsManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.projection.MediaProjectionConfig;
@@ -12,6 +13,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Process;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.SpannableStringBuilder;
@@ -127,7 +129,17 @@ public final class MainActivity extends Activity {
     }
 
     private boolean may(String permission) { return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED; }
-    private boolean mayAppearOnTop() { return Settings.canDrawOverlays(this); }
+
+    /**
+     * Whether the camera can be above other apps. From Android 11 on, an app that records the screen may
+     * do that for as long as it records, unless the person has forbidden it.
+     */
+    private boolean mayAppearOnTop() {
+        if (Settings.canDrawOverlays(this)) return true;
+        return Build.VERSION.SDK_INT >= 30 && !settings.topRefused() && AppOpsManager.MODE_DEFAULT
+            == getSystemService(AppOpsManager.class).unsafeCheckOpRawNoThrow(AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW, Process.myUid(), getPackageName());
+    }
+
     private boolean mayNotify() { return Build.VERSION.SDK_INT < 33 || may(Manifest.permission.POST_NOTIFICATIONS); }
 
     // What the screen shows
@@ -165,7 +177,7 @@ public final class MainActivity extends Activity {
             phase == RecordService.Phase.PAUSED ? R.drawable.dot_grey : R.drawable.dot_red, 0, 0, 0);
         showTime();
 
-        boolean counting = phase == RecordService.Phase.COUNTDOWN && RecordService.count > 0 && !mayAppearOnTop();
+        boolean onTop = Settings.canDrawOverlays(this), counting = phase == RecordService.Phase.COUNTDOWN && RecordService.count > 0 && !onTop;
         View count = findViewById(R.id.counting);
         count.setVisibility(counting ? View.VISIBLE : View.GONE);
         if (counting) {
@@ -173,7 +185,7 @@ public final class MainActivity extends Activity {
             count.setContentDescription(getString(R.string.starting_in, RecordService.count));
         }
         // Recoon makes way for what you want to record.
-        if (leave && (phase == RecordService.Phase.RECORDING || phase == RecordService.Phase.COUNTDOWN && (mayAppearOnTop() || RecordService.count == 0))) {
+        if (leave && (phase == RecordService.Phase.RECORDING || phase == RecordService.Phase.COUNTDOWN && (onTop || RecordService.count == 0))) {
             leave = false;
             moveTaskToBack(true);
         }

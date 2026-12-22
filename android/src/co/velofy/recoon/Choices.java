@@ -28,6 +28,10 @@ final class Choices {
     int fps() { return kept.getInt("fps", 60) == 30 ? 30 : 60; }
     void fps(int fps) { kept.edit().putInt("fps", fps).apply(); }
 
+    /** Whether Android did not lend Recoon a place on top while it recorded. Recoon then asks for one. */
+    boolean topRefused() { return kept.getBoolean("topRefused", false); }
+    void topRefused(boolean on) { kept.edit().putBoolean("topRefused", on).apply(); }
+
     /** Whether notifications were refused once. Recoon then stops asking when you record. */
     boolean notesRefused() { return kept.getBoolean("notesRefused", false); }
     void notesRefused(boolean on) { kept.edit().putBoolean("notesRefused", on).apply(); }
