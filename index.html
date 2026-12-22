@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self' blob: mediastream:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recoon by Velofy: record your screen, with you in the corner</title>
+<meta name="description" content="Record your whole screen at full resolution, with your webcam in a small rectangle you can drag anywhere. Free and open source, for Mac, Windows and Android.">
+<link rel="canonical" href="https://recoon.velofy.co/">
+<meta name="author" content="Velofy">
+<meta name="theme-color" content="#ff4b3e">
+<meta property="og:title" content="Recoon: your screen, with you in the corner">
+<meta property="og:description" content="Record your whole screen at full resolution, with your webcam in a small rectangle you can drag anywhere. Free and open source, for Mac, Windows and Android.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Recoon by Velofy"><meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://recoon.velofy.co/">
+<meta property="og:image" content="https://recoon.velofy.co/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Your screen, with you in the corner. The Recoon window beside a small camera rectangle.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon-64.png" type="image/png" sizes="64x64"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/rethink-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tokens.css"><link rel="stylesheet" href="style.css">
+<script src="theme.js"></script><script src="app.js" defer></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+<symbol id="mark" viewBox="0 0 100 100"><path fill="currentColor" fill-rule="evenodd" d="M16 22H58C64.600 22 70 27.400 70 34V66C70 72.600 64.600 78 58 78H16C9.400 78 4 72.600 4 66V34C4 27.400 9.400 22 16 22ZM17 51C14.800 51 13 52.800 13 55V65C13 67.200 14.800 69 17 69H34C36.200 69 38 67.200 38 65V55C38 52.800 36.200 51 34 51Z"/><path fill="currentColor" d="M76 42.500L89.500 32.800C92.300 30.800 96 32.800 96 36.200V63.800C96 67.200 92.300 69.200 89.500 67.200L76 57.500Z"/></symbol>
+<symbol id="velofy" viewBox="0 0 100 100"><path fill="currentColor" d="M43.62 84.6Q41.6 84.6 41.6 82.58L41.6 72.9Q41.6 70.89 40.18 69.46L38.93 68.22Q37.51 66.79 35.49 66.79L25.82 66.79Q23.8 66.79 23.8 64.78L23.8 46.71Q23.8 44.69 22.38 43.27L21.13 42.02Q19.71 40.6 17.69 40.6L8.02 40.6Q6 40.6 6 38.58L6 17.42Q6 15.4 8.02 15.4L20.78 15.4Q22.79 15.4 22.79 17.42L22.79 35.49Q22.79 37.51 24.22 38.93L25.46 40.18Q26.89 41.6 28.9 41.6L38.58 41.6Q40.6 41.6 40.6 43.62L40.6 61.69Q40.6 63.71 42.02 65.13L43.27 66.38Q44.69 67.8 46.71 67.8L53.29 67.8Q55.31 67.8 56.73 66.38L57.98 65.13Q59.4 63.71 59.4 61.69L59.4 43.62Q59.4 41.6 61.42 41.6L71.1 41.6Q73.11 41.6 74.54 40.18L75.78 38.93Q77.21 37.51 77.21 35.49L77.21 17.42Q77.21 15.4 79.22 15.4L91.98 15.4Q94 15.4 94 17.42L94 38.58Q94 40.6 91.98 40.6L82.31 40.6Q80.29 40.6 78.87 42.02L77.62 43.27Q76.2 44.69 76.2 46.71L76.2 64.78Q76.2 66.79 74.18 66.79L64.51 66.79Q62.49 66.79 61.07 68.22L59.82 69.46Q58.4 70.89 58.4 72.9L58.4 82.58Q58.4 84.6 56.38 84.6L43.62 84.6Z"/></symbol>
+<symbol id="os-mac" viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+<symbol id="os-win" viewBox="0 0 24 24"><path fill="currentColor" d="M2 2h9.500v9.500H2zM12.500 2H22v9.500h-9.500zM2 12.500h9.500V22H2zM12.500 12.500H22V22h-9.500z"/></symbol>
+<symbol id="os-android" viewBox="0 0 24 24"><path fill="currentColor" d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></symbol>
+</defs></svg>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="first"><div class="wrap">
+  <header class="top">
+    <a class="brand" href="./" aria-label="Recoon, home"><svg width="38" height="38" aria-hidden="true" focusable="false"><use href="#mark"/></svg>Recoon</a>
+    <nav aria-label="Page"><a href="#proof">The proof</a><a href="https://github.com/velofy/recoon">Source</a><a href="#download">Download</a></nav>
+  </header>
+
+  <main id="main" class="hero">
+    <div class="words">
+      <h1>Your screen, with you in the&nbsp;corner</h1>
+      <p class="lead">Recoon records your whole screen at full resolution, with your webcam in a small rectangle.</p>
+      <p class="gets">
+        <a class="btn" data-os="mac" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-mac.dmg" aria-label="Download Recoon for Mac"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-mac"/></svg><span><span class="dl">Download for </span>Mac</span></a>
+        <a class="btn" data-os="win" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-windows-x64.exe" aria-label="Download Recoon for Windows"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-win"/></svg><span><span class="dl">Download for </span>Windows</span></a>
+        <a class="btn" data-os="android" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-android.apk" aria-label="Download Recoon for Android"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-android"/></svg><span><span class="dl">Download for </span>Android</span></a>
+      </p>
+      <p class="fine">Free and open source. No account, and nothing is uploaded.</p>
+    </div>
+    <img class="window" src="assets/window-mac.webp" width="760" height="808" alt="The Recoon window on a Mac: the screen, camera, microphone, computer sound and frame rate to use, over a red Record button.">
+    <div class="corner needs-js">
+      <div class="cam" tabindex="0" role="group" aria-label="Camera rectangle. Arrow keys move it, Enter changes its size."><div class="idle"><svg width="44" height="44" aria-hidden="true" focusable="false"><use href="#mark"/></svg><button type="button">Try your camera</button></div></div>
+      <p class="hint" role="status">Drag it. Double-click for another size. In the app it works the same way.</p>
+    </div>
+  </main>
+</div></div>
+
+<section class="pixels wrap" aria-labelledby="h-pixels">
+  <div class="head">
+    <h2 id="h-pixels">Every pixel you have, up to 60 times a second</h2>
+    <p class="lead">Small text stays readable, because Recoon doesn’t shrink the picture. This is a 14-inch MacBook Pro’s screen beside Full HD, to scale.</p>
+  </div>
+  <div class="scale" role="img" aria-label="Two rectangles to scale. Recoon saves 3024 by 1964 pixels. Full HD, 1920 by 1080, covers about a third of that.">
+    <p><b>3024 × 1964</b>what Recoon saves</p>
+    <div><p><b>1920 × 1080</b>Full HD</p></div>
+  </div>
+</section>
+
+<section class="inout" aria-labelledby="h-inout"><div class="wrap">
+  <h2 id="h-inout">Recoon stays out of its own video</h2>
+  <div>
+    <h3>In the video</h3>
+    <ul>
+      <li>Your whole screen, and the pointer</li>
+      <li>You, wherever you put the rectangle</li>
+      <li>Your voice</li>
+      <li>The sound the computer plays</li>
+    </ul>
+  </div>
+  <div class="out">
+    <h3>Not in the video</h3>
+    <ul>
+      <li>The Recoon window</li>
+      <li>The countdown from three</li>
+      <li>The bar that pauses and stops</li>
+      <li>Anything that happens during a pause</li>
+    </ul>
+    <img class="bar" src="assets/bar.webp" width="400" height="128" loading="lazy" alt="The control bar: 04:12, pause, stop, and move to the Trash.">
+  </div>
+  <div class="keys">
+    <p><kbd>Control</kbd><kbd>Option</kbd><kbd>R</kbd><span>starts and stops</span></p>
+    <p><kbd>Control</kbd><kbd>Option</kbd><kbd>P</kbd><span>pauses</span></p>
+    <p>On Windows, Option is Alt.</p>
+  </div>
+</div></section>
+
+<section class="ink" id="proof" aria-labelledby="h-proof"><div class="wrap proof">
+  <div>
+    <h2 id="h-proof">The engine comes with a proof</h2>
+    <p>Recoon’s clock and sound mixer are written in <a href="https://github.com/anthropics/rattle">Rattle</a>, Anthropic’s language for programs that a machine can prove. Its compiler checks that the engine is memory safe, and that three promises always hold. This is one of them: two loud sources can’t distort each other.</p>
+    <p>Rattle builds only for Linux so far. The apps compile the same files with Rust, and the proof doesn’t cover that build or the parts that talk to your camera and screen. Rattle is a research preview.</p>
+  </div>
+  <pre tabindex="0" aria-label="The limiter's code, with its contract"><code>/// Proved: it is never above full loudness.
+#[total]
+pub fn limit(size: u64) -&gt; u64
+    <mark>ensures { result ≤ 8388607 }</mark>
+{
+    if size &lt;= 6710886 {
+        size
+    } else {
+        ..
+        if bent &lt; 1677721 { 6710886 + bent }
+        else { 8388607 }
+    }
+}</code></pre>
+</div></section>
+
+<section class="systems wrap" id="download" aria-labelledby="h-download">
+  <h2 id="h-download">Download, open, record</h2>
+  <div class="cols">
+    <div data-os="mac">
+      <h3>Mac</h3>
+      <a class="btn" data-os="mac" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-mac.dmg"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-mac"/></svg>Download for Mac</a>
+      <p>macOS 15 or later, on Apple silicon. Drag Recoon to Applications.</p>
+      <p>Apple hasn’t notarised it, so macOS blocks the first start. Open System Settings, then Privacy &amp; Security, and choose Open Anyway.</p>
+    </div>
+    <div data-os="win">
+      <h3>Windows</h3>
+      <a class="btn" data-os="win" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-windows-x64.exe"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-win"/></svg>Download for Windows</a>
+      <p>Windows 10 version 2004 or later, 64-bit. There is nothing to install: open the file.</p>
+      <p>It isn’t signed, so SmartScreen warns the first time. Choose More info, then Run anyway.</p>
+    </div>
+    <div data-os="android">
+      <h3>Android</h3>
+      <a class="btn" data-os="android" href="https://github.com/velofy/recoon/releases/latest/download/Recoon-android.apk"><svg width="20" height="20" aria-hidden="true" focusable="false"><use href="#os-android"/></svg>Download for Android</a>
+      <p>Android 10 or later. Open the file and allow your browser to install it.</p>
+      <p>Android asks for your consent before each recording. That is its rule, and a good one.</p>
+    </div>
+  </div>
+</section>
+
+<section class="faq wrap" aria-labelledby="h-faq">
+  <h2 id="h-faq">Questions</h2>
+  <div>
+    <details><summary>Where do my videos go?</summary><p>Into a Recoon folder inside your videos: Movies on a Mac and on Android, Videos on Windows. Each one is an ordinary MP4 file.</p></details>
+    <details><summary>Does it make a link that I can share, as Loom does?</summary><p>No. Recoon makes a file and leaves it with you. When a recording ends, choose Copy file and paste it into Slack, Mail or a chat. On Android, choose Share.</p></details>
+    <details><summary>How large are the files?</summary><p>One recording of ordinary work on a 14-inch MacBook Pro took about 25 MB a minute at 60 frames a second. A screen with a lot of movement takes more.</p></details>
+    <details><summary>Which sounds are recorded?</summary><p>Your microphone and what the computer plays, mixed into one track, because most players play only the first track of a file. You can turn off either one.</p></details>
+    <details><summary>Is it free?</summary><p>Yes. The source is on GitHub under the MIT licence.</p></details>
+  </div>
+</section>
+
+<footer class="foot"><div class="wrap">
+  <a class="velofy" href="https://velofy.co/"><svg width="30" height="30" aria-hidden="true" focusable="false"><use href="#velofy"/></svg>Made by Velofy</a>
+  <nav aria-label="More from Velofy">
+    <a href="https://recuva.velofy.co/">Recuva</a><a href="https://troy.velofy.co/">Troy</a><a href="https://dexter.velofy.co/">Dexter</a><a href="https://whiteboard.velofy.co/">Whiteboard</a><a href="https://velofy.co/open-source/">All open source</a>
+  </nav>
+  <p class="legal">© 2026 Velofy. MIT licence. Not affiliated with Loom, Atlassian or Anthropic.</p>
+</div></footer>
+</body>
+</html>
