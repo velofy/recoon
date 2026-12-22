@@ -62,6 +62,8 @@ final class Picture {
     private Surface codecInput;
     private Thread writer;
     private volatile boolean ending;
+    private int track = -1, kept;
+    private volatile long length;
 
     // What follows is touched only on `thread`.
     private final float[] matrix = new float[16];
@@ -86,8 +88,6 @@ final class Picture {
         thread.start();
         handler = new Handler(thread.getLooper());
     }
-
-    int frames() { return frames; }
 
     // The encoder
 
@@ -172,7 +172,6 @@ final class Picture {
     /** Moves what the encoder makes into the file. */
     private void write() {
         MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-        int track = -1;
         long giveUp = 0;
         try {
             while (true) {
@@ -182,7 +181,10 @@ final class Picture {
                 } else if (i >= 0) {
                     ByteBuffer data = codec.getOutputBuffer(i);
                     boolean config = (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0;
-                    if (!config && data != null && track >= 0) file.write(track, data, info);
+                    if (!config && data != null && track >= 0) {
+                        file.write(track, data, info);
+                        kept++;
+                    }
                     codec.releaseOutputBuffer(i, false);
                     if ((info.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) return;
                     giveUp = 0;
@@ -298,7 +300,10 @@ final class Picture {
         long now = System.nanoTime(), t = texture.getTimestamp();
         // Some phones date their pictures with another clock.
         if (t > now || t < now - SECOND / 4) t = now;
-        engine.begin(t);
+        if (!seen) {
+            engine.begin(t);
+            Log.i(TAG, "began");
+        }
         seen = fresh = true;
         long at = engine.map(t);
         if (at < 0) return;
@@ -350,7 +355,10 @@ final class Picture {
         }
     }
 
-    void pause() { engine.pause(System.nanoTime()); }
+    void pause() {
+        engine.pause(System.nanoTime());
+        Log.i(TAG, "paused at " + engine.elapsed(System.nanoTime()) / 1_000_000 + " ms");
+    }
 
     /** The first picture after a pause is a key frame, and it shows the screen as it is now. */
     void resume() {
@@ -371,7 +379,7 @@ final class Picture {
             if (display != null) display.release();
             display = null;
             if (last < 0) throw new IOException((String) null);
-            long length = Math.max(engine.elapsed(end), last + frameLength);
+            length = Math.max(engine.elapsed(end), last + frameLength);
             // Hold the last picture to the end. The last frame lasts as long as the one before it.
             try {
                 if (length > last + 3 * frameLength) draw(length - 2 * frameLength);
@@ -381,6 +389,7 @@ final class Picture {
                 Log.w(TAG, "the video encoder had already stopped", e);
             }
             handler.removeCallbacks(tick);
+            Log.i(TAG, "stopped at " + length / 1_000_000 + " ms");
             return length;
         });
     }
@@ -393,6 +402,7 @@ final class Picture {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+        if (length > 0) file.end(length / 1000);
         handler.post(() -> {
             if (display != null) display.release();
             if (textureInput != null) textureInput.release();
@@ -405,6 +415,7 @@ final class Picture {
             }
             if (codec != null) codec.release();
             if (codecInput != null) codecInput.release();
+            Log.i(TAG, "drew " + frames + " pictures, and the encoder kept " + kept);
         });
         thread.quitSafely();
     }

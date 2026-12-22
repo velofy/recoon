@@ -20,7 +20,7 @@
     <LinearLayout android:id="@+id/buttons" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp">
       <Button android:id="@+id/delete" style="@style/Push" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/delete"/>
       <Button android:id="@+id/share" style="@style/Push" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="10dp"
-          android:background="@drawable/button_red" android:textColor="#FFFFFF" android:text="@string/share"/>
+          android:background="@drawable/button_ink" android:textColor="@color/ground" android:text="@string/share"/>
     </LinearLayout>
     <Button android:id="@+id/back" style="@style/Push" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
         android:background="@drawable/row" android:text="@string/back"/>

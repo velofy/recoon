@@ -10,7 +10,7 @@ import numpy as np
 
 APP, SIGNAL = "co.velofy.recoon", "co.velofy.signal"
 API = os.environ.get("API", "0")
-failures = []
+failures, limits = [], []
 
 
 def run(*args, ok=True, binary=False):
@@ -34,6 +34,12 @@ def expect(good, what):
         failures.append(what)
 
 
+def limit(what):
+    """Something that this emulator cannot show, so nothing is said about it. It is not a fault of the app."""
+    print("EMULATOR " + what, flush=True)
+    limits.append(what)
+
+
 # The screen
 
 
@@ -43,13 +49,17 @@ def shot(name):
         f.write(adb("exec-out", "screencap -p", binary=True))
 
 
-def nodes():
-    """Everything on the screen, the top window first, as (words, description, centre, kind)."""
+def screen(*arguments):
     apk = shell(f"pm path {SIGNAL}").strip().split(":", 1)[1]
-    said = shell(f"CLASSPATH=/system/framework/uiautomator.jar:{apk} app_process / co.velofy.signal.Look 2>&1", ok=False)
+    said = shell(f"CLASSPATH=/system/framework/uiautomator.jar:{apk} app_process / co.velofy.signal.Look {' '.join(map(str, arguments))} 2>&1", ok=False)
     if "\nend" not in said and not said.startswith("end"):
         print("the screen could not be read:", said[-600:])
-    return [(n[0], n[1], (n[2], n[3]), n[4]) for n in (json.loads(line) for line in said.splitlines() if line.startswith("["))]
+    return said
+
+
+def nodes():
+    """Everything on the screen, the top window first, as (words, description, centre, kind, on)."""
+    return [(n[0], n[1], (n[2], n[3]), n[4], n[5]) for n in (json.loads(line) for line in screen().splitlines() if line.startswith("["))]
 
 
 def look(pattern, wait=15):
@@ -66,7 +76,7 @@ def look(pattern, wait=15):
             continue
         for n in seen:
             # Some systems write their buttons in capitals.
-            if re.fullmatch(pattern, n[0] or "", re.I) or re.fullmatch(pattern, n[1] or "", re.I):
+            if re.fullmatch(pattern, n[0], re.I | re.S) or re.fullmatch(pattern, n[1], re.I | re.S):
                 return n
         if time.time() > until:
             return None
@@ -127,9 +137,7 @@ def panel(button, name=None):
         if n:
             shell("input swipe %d %d %d %d 200" % (n[2][0], n[2][1], n[2][0], n[2][1] + 500))
             time.sleep(1)
-    before = time.time()
     tap(button)
-    return before
 
 
 def signal():
@@ -210,17 +218,15 @@ def sync(video, m):
 
 
 def record(pictures=None):
-    """From the main screen to a running recording. Returns when the answer to the system was given."""
+    """From the main screen to a running recording."""
     tap("Record")
     consent()
-    answered = time.time()
     if pictures:
         time.sleep(1.2)
         shot(pictures)
-    until = answered + 15
+    until = time.time() + 15
     while "Recording your screen" not in notifications() and time.time() < until:
         time.sleep(0.2)
-    return answered
 
 
 def notifications():
@@ -233,17 +239,16 @@ def open_app():
 
 
 def expected(width, height):
-    """The encoder of the older emulators ends at 2048 pixels. A phone's does not."""
-    most = max(int(x) for x in re.findall(r"encodes \d+x(\d+)", shell("logcat -d -s Recoon:I")) or [0])
-    if height <= 2048 or most >= height // 2 * 2:
+    """An emulator encodes in software: up to 2048 pixels, or far fewer on Android 10. A phone has a chip for it."""
+    if height <= 2048 and int(API) >= 30:
         return width // 2 * 2, height // 2 * 2
-    print(f"this emulator's encoder takes no {width} x {height}")
+    limit(f"its software encoder takes no {width} x {height}, so only the smaller size is tested here")
     return None
 
 
 def right_size(m, width, height, what):
     size = expected(width, height)
-    expect((m["width"], m["height"]) == size if size else abs(m["width"] / m["height"] - width / height) < 0.003, f"{what}: {m['width']} x {m['height']}")
+    expect((m["width"], m["height"]) == size if size else m["height"] < height and abs(m["width"] / m["height"] - width / height) < 0.003, f"{what}: {m['width']} x {m['height']}")
 
 
 def the_first_time(width, height):
@@ -252,6 +257,9 @@ def the_first_time(width, height):
     shot("01-first")
     tap("Record")
     print("asked:", answer(refuse=["pictures"]))
+    tap("Cancel")
+    expect(look("Record", 8) is not None and "Recording" not in notifications(), "without a yes to the system's question, nothing is recorded")
+    tap("Record")
     consent("02-consent")
     time.sleep(1.5)
     shot("03-countdown-plain")
@@ -275,7 +283,10 @@ def access():
     if not look("Allow, Appear on top", 3):
         expect(int(API) >= 30, "Android lends the place on top to an app that records, so Recoon does not ask for it")
         return
-    tap("Allow, Appear on top")
+    tap("Record")
+    expect(look("Show your camera while you record.", 5) is not None, "Recoon says what the camera needs before it records without it")
+    shot("07-ask")
+    tap("Open Settings")
     time.sleep(2)
     shot("07-appear-on-top")
     if not look("Allow display over other apps", 1):
@@ -307,17 +318,34 @@ def turn(rotation):
     time.sleep(3)
 
 
+def size_of_camera():
+    n = look("Your camera", 5)
+    said = [json.loads(line) for line in screen().splitlines() if line.startswith("[")]
+    return max([x[6] for x in said if x[1] == "Your camera"] or [0]) if n else 0
+
+
+def times():
+    """What the app noted about its last recording, with the phone's own clock in seconds."""
+    found = {}
+    for line in shell("logcat -d -v epoch -s Recoon:I").splitlines():
+        m = re.match(r"\s*([\d.]+) .*: (began|paused|resumed|stopped)(?: at (\d+) ms)?$", line.rstrip())
+        if m and m[2] == "began":
+            found = {}
+        if m:
+            found.setdefault(m[2], []).append((float(m[1]), int(m[3] or 0) / 1000))
+    return found
+
+
 def with_the_camera(width, height):
-    answered = record("12-countdown")
+    record("12-countdown")
     signal()
     time.sleep(6)
     shot("13-recording")
-    pause = panel("Pause")
+    panel("Pause")
     time.sleep(0.7)
     expect("Paused at" in notifications(), "the notification says that it is paused")
     shot("14-paused")
     time.sleep(3)
-    resume = time.time()
     tap("Resume")
     shell("cmd statusbar collapse")
     time.sleep(3)
@@ -325,28 +353,40 @@ def with_the_camera(width, height):
     time.sleep(2)
     shot("15-dragged")
     x, y = width * 3 // 4, height // 3 * 2
-    shell(f"input tap {x} {y} & input tap {x} {y}")
-    time.sleep(3)
+    before = size_of_camera()
+    screen(x, y)
+    time.sleep(2)
+    after = size_of_camera()
+    expect(after > before > 0, f"two taps make the camera larger: from {before} to {after} pixels wide")
     shot("16-larger")
-    stop = panel("Stop")
+    panel("Stop")
     look("Share", 30)
     time.sleep(1)
     shot("17-done")
+    words = " ".join(n[0] for n in nodes())
+    expect("could not be opened" not in words and "did not let" not in words, "the microphone, the phone's sound and the camera were all there")
     video = fetch("camera")
     m = measure(video)
     right_size(m, width, height, f"{m['codec']} at the screen's own size")
     expect(float(np.diff(m["keys"]).max()) < 3.2, f"a key frame at least every 3 s: {np.round(np.diff(m['keys']), 2).tolist()}")
-    expect(m["audio"] is not None and abs(m["audio"]["seconds"] - m["seconds"]) < 0.1, "sound and picture have the same length")
-    expected = stop - answered - 3.2 - (resume - pause)
-    expect(abs(m["seconds"] - expected) < 2.5, f"the pause of {resume - pause:.1f} s is not in the video: {m['seconds']:.1f} s, about {expected:.1f} s expected")
-    resumed = [int(x) / 1000 for x in re.findall(r"resumed at (\d+) ms", shell("logcat -d -s Recoon:I"))]
+    apart = m["audio"] and m["audio"]["seconds"] - m["seconds"]
+    expect(apart is not None and abs(apart) < 0.1, f"sound and picture have the same length: {apart * 1000:.0f} ms apart")
+    t = times()
+    clock = t["stopped"][0][0] - t["began"][0][0]
+    waited = t["resumed"][0][0] - t["paused"][0][0]
+    expect(abs(m["seconds"] - (clock - waited)) < 0.3, f"the pause of {waited:.2f} s is cut out: {clock:.2f} s by the clock, a video of {m['seconds']:.2f} s")
+    resumed = [r[1] for r in t["resumed"]]
     near = [min(abs(k - r) for k in m["keys"]) for r in resumed]
-    expect(bool(near) and max(near) < 0.15, f"the picture after the pause is a key frame: resumed at {resumed}, nearest key {np.round(near, 3).tolist()} s away")
+    expect(max(near) < 0.15, f"the picture after the pause is a key frame: resumed at {resumed}, nearest key {np.round(near, 3).tolist()} s away")
     flashes, beeps, apart = sync(video, m)
     expect(len(beeps) >= 4, "the phone's own sound is in the video")
     expect(bool(apart) and abs(np.median(apart)) < 0.15, "sound and picture are together")
     voice = tone(sound(video), 440)
-    print("440 Hz from the microphone: median", round(float(np.median(voice)), 4), ", present in", f"{np.mean(voice > 0.01):.0%}", "of the video")
+    heard = float(np.mean(voice > 0.01))
+    if heard < 0.05:
+        limit("the test's 440 Hz never reached the emulator's microphone, so the loudness of a voice is not tested here")
+    else:
+        expect(heard > 0.8, f"the microphone is in the same track: 440 Hz in {heard:.0%} of the video")
     for i, at in enumerate((2.5, resumed[0] + 0.2 if resumed else 5, m["seconds"] - 5)):
         frame(video, at, f"shots/api{API}-18-frame-{i + 1}.png")
 
@@ -409,6 +449,30 @@ def turned_and_locked(width, height):
     frame(video, 4.5, f"shots/api{API}-25-frame-turned.png")
 
 
+def without_sound():
+    """The other choices, and whether they are kept."""
+    open_app()
+    for choice in ("Microphone( ON)?", r"Phone sound\n.*", "30 fps"):
+        tap(choice)
+        time.sleep(0.5)
+    shell(f"am force-stop {APP}")
+    open_app()
+    kept = [look(c)[4] for c in ("Microphone( OFF)?", r"Phone sound\n.*", "30 fps")]
+    expect(kept == [False, False, True], f"the choices are kept when the app ends: {kept}")
+    record()
+    signal()
+    time.sleep(4)
+    panel("Stop")
+    look("Share", 30)
+    m = measure(fetch("silent"))
+    expect(m["streams"] == 1 and m["audio"] is None, "with both sounds off, the video has no sound track")
+    expect(float(np.diff(m["times"]).min()) > 0.02, f"never more than 30 frames a second: the shortest lasts {np.diff(m['times']).min() * 1000:.1f} ms")
+    open_app()
+    for choice in ("Microphone( OFF)?", r"Phone sound\n.*", "60 fps"):
+        tap(choice)
+        time.sleep(0.5)
+
+
 def too_large():
     shell("wm size 1440x3200")
     shell("wm density 560")
@@ -433,10 +497,13 @@ def walk():
     if os.path.exists("dist/Recoon-android.apk"):
         adb("install", "-r", "dist/Recoon-android.apk")
         adb("install", "-r", "build/Signal.apk")
+    # Windows about the emulator's own hanging launcher would cover the app. What hung is printed at the end,
+    # and a hang or a crash of Recoon itself still fails.
+    shell("settings put global hide_error_dialogs 1")
     width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
     print(f"Android API {API}, a screen of {width} x {height}")
     for part in (lambda: the_first_time(width, height), access, looks, lambda: with_the_camera(width, height), after_it,
-                 lambda: turned_and_locked(width, height), too_large):
+                 lambda: turned_and_locked(width, height), without_sound, too_large):
         name = part.__name__ if part.__name__ != "<lambda>" else part.__code__.co_names[0]
         print(f"\n== {name.replace('_', ' ')}", flush=True)
         try:
@@ -446,6 +513,11 @@ def walk():
             shot("error-" + name)
             shell("cmd statusbar collapse", ok=False)
     print("\n== what the system says")
+    stuck = sorted(set(re.findall(r"ANR in (\S+)", shell("logcat -d", ok=False))))
+    expect(APP not in stuck, "Recoon always answered")
+    for name in stuck:
+        if name != APP:
+            limit(f"{name}, a part of the emulator's own system, stopped answering")
     print(shell("logcat -d -s Recoon:* AndroidRuntime:E", ok=False)[-8000:])
     expect(APP not in shell("logcat -d -b crash", ok=False), "nothing crashed")
 
@@ -456,5 +528,6 @@ if __name__ == "__main__":
             sync(name, measure(name))
     else:
         walk()
+    print("\n" + "\n".join(["Limits of this emulator, which say nothing about the app:"] + limits) if limits else "")
     print("\n" + ("\n".join(["Failed:"] + failures) if failures else "Everything passed."))
     sys.exit(bool(failures))

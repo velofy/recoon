@@ -16,7 +16,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: (cd core && cargo test --quiet)
-      - run: tools/package-android.sh signal
+      - name: Package
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KEY" ]; then
+            base64 -d <<< "$KEY" > "$RUNNER_TEMP/key.p12" && export KEYSTORE="$RUNNER_TEMP/key.p12"
+          else
+            echo "::warning::There is no ANDROID_KEYSTORE secret, so this APK is signed with a key that is thrown away. No later version can update it."
+          fi
+          tools/package-android.sh signal
+          rm -f "$RUNNER_TEMP/key.p12"
+          sha256sum dist/Recoon-android.apk
       - uses: actions/upload-artifact@v4
         with: { name: android, path: dist/Recoon-android.apk }
       - uses: actions/upload-artifact@v4
@@ -43,8 +55,10 @@ jobs:
       - name: A microphone that hears 440 Hz
         run: |
           pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-native-protocol-unix auth-anonymous=1 socket=/tmp/pulse
           pactl load-module module-null-sink sink_name=room
           pactl set-default-sink room && pactl set-default-source room.monitor
+          echo PULSE_SERVER=unix:/tmp/pulse >> "$GITHUB_ENV"
           nohup ffmpeg -loglevel error -re -f lavfi -i "sine=frequency=440:sample_rate=48000,volume=0.5" -f pulse -device room tone >/dev/null 2>&1 &
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
@@ -55,6 +69,8 @@ jobs:
           arch: x86_64
           target: ${{ matrix.target }}
           profile: ${{ matrix.profile }}
+          cores: 4
+          ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none -camera-front emulated -allow-host-audio
           script: /usr/bin/python3 tools/shoot-android.py
