@@ -41,7 +41,7 @@ package() { # the sources' folder, a name for the work, where the APK goes
   if [ -d "$1/res" ]; then "$tools/aapt2" compile --dir "$1/res" -o "$work/res.zip"; res=("$work/res.zip"); fi
   "$tools/aapt2" link -o "$work/base.apk" -I "$jar" --manifest "$1/AndroidManifest.xml" --java "$work/gen" --min-sdk-version 29 --target-sdk-version $api \
     --version-name "$version" --version-code $((a * 10000 + b * 100 + c)) "${res[@]}"
-  javac -Xlint:all,-options,-deprecation,-serial -Werror -source 8 -target 8 -bootclasspath "$jar" -d "$work/classes" \
+  javac -Xlint:all,-options,-deprecation,-serial -Werror -source 8 -target 8 -bootclasspath "$jar:$tools/core-lambda-stubs.jar" -d "$work/classes" \
     $(find "$1/src" "$work/gen" -name '*.java')
   "$tools/d8" --release --min-api 29 --lib "$jar" --output "$work" $(find "$work/classes" -name '*.class')
   (cd "$work" && zip -q base.apk classes.dex && if [ -d lib ]; then zip -q -r base.apk lib; fi)
