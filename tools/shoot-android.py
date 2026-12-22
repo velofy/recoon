@@ -362,11 +362,13 @@ def keys_often(m):
 
 def back_to_the_signal():
     """Closes the system's panel, and waits until the test's own picture is all there is."""
-    shell("cmd statusbar collapse")
-    until = time.time() + 20
-    while np.abs(np.median(line(0.68), axis=0) - (20, 60, 140)).sum() > 40 and time.time() < until:
-        time.sleep(0.5)
-    time.sleep(1)
+    until = time.time() + 30
+    while time.time() < until:
+        shell("cmd statusbar collapse")  # A slow emulator can miss it.
+        time.sleep(1.5)
+        if np.abs(np.median(line(0.68), axis=0) - (20, 60, 140)).sum() < 40:
+            return
+    print("the system's panel did not close")
 
 
 def deaf():
