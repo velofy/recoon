@@ -1,0 +1,5 @@
+<!-- The app's icon as it is on the Mac, for the top of the screen. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+  <item><shape android:shape="rectangle"><corners android:radius="10dp"/><gradient android:startColor="#33363D" android:endColor="#121317" android:angle="270"/></shape></item>
+  <item android:drawable="@drawable/mark_badge" android:left="6dp" android:top="6dp" android:right="6dp" android:bottom="6dp"/>
+</layer-list>

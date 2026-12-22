@@ -1,0 +1,4 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:state_checked="true"><shape android:shape="rectangle"><size android:height="28dp" android:width="48dp"/><corners android:radius="14dp"/><solid android:color="@color/on"/></shape></item>
+  <item><shape android:shape="rectangle"><size android:height="28dp" android:width="48dp"/><corners android:radius="14dp"/><solid android:color="@color/off"/></shape></item>
+</selector>

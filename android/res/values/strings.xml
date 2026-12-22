@@ -1,0 +1,75 @@
+<resources>
+  <string name="app">Recoon</string>
+  <string name="line">Your screen, with you in the corner</string>
+
+  <string name="camera">Camera</string>
+  <string name="microphone">Microphone</string>
+  <string name="phone_sound">Phone sound</string>
+  <string name="phone_sound_about">Some apps keep theirs out of recordings.</string>
+  <string name="frame_rate">Frame rate</string>
+  <string name="fps_60">60 fps</string>
+  <string name="fps_30">30 fps</string>
+  <string name="size">Size</string>
+  <string name="small">S</string>
+  <string name="medium">M</string>
+  <string name="large">L</string>
+  <string name="small_say">Small</string>
+  <string name="medium_say">Medium</string>
+  <string name="large_say">Large</string>
+  <string name="mirror">Mirror</string>
+  <string name="record">Record</string>
+  <string name="saving">Saving</string>
+  <string name="recent">Recent</string>
+  <string name="folder">In Movies/Recoon</string>
+
+  <string name="allow">Allow</string>
+  <string name="need_camera">Puts you in the corner.</string>
+  <string name="need_overlay_title">Appear on top</string>
+  <string name="need_overlay">Keeps your camera above other apps.</string>
+  <string name="need_sound">Records your voice and the phone\u2019s sound.</string>
+  <string name="need_notes_title">Notifications</string>
+  <string name="need_notes">Pause and Stop are there while you record.</string>
+  <string name="ask_overlay_title">Show your camera while you record?</string>
+  <string name="ask_overlay">Android asks you to turn on \u201cappear on top\u201d for Recoon in Settings. Without it, Recoon records the screen without your camera.</string>
+  <string name="ask_overlay_yes">Open Settings</string>
+  <string name="ask_overlay_no">Record without camera</string>
+
+  <string name="your_camera">Your camera</string>
+  <string name="camera_size_action">Change the size</string>
+  <string name="camera_move_action">Move to the next corner</string>
+  <string name="camera_busy">Another app is using the camera</string>
+  <string name="starting_in">Starting in %d. Double tap to cancel.</string>
+
+  <string name="pause">Pause</string>
+  <string name="resume">Resume</string>
+  <string name="stop">Stop</string>
+  <string name="cancel">Cancel</string>
+  <string name="note_channel">Recording</string>
+  <string name="note_channel_done">Saved recordings</string>
+  <string name="note_starting">Recording starts in a moment</string>
+  <string name="note_recording">Recording your screen</string>
+  <string name="note_paused">Paused at %s</string>
+  <string name="note_saving">Saving your recording</string>
+  <string name="note_saved">Recording saved</string>
+  <string name="note_failed">Recording did not start</string>
+
+  <string name="play">Play</string>
+  <string name="share">Share</string>
+  <string name="delete">Delete</string>
+  <string name="back">Back to Recoon</string>
+  <string name="delete_ask">Delete this recording? You can\u2019t get it back.</string>
+  <string name="delete_failed">This recording could not be deleted.</string>
+  <string name="gone">This recording is not on the phone any more.</string>
+
+  <string name="full">Less than 500 MB is free on this phone. Free some space, then record.</string>
+  <string name="did_not_start">Recording did not start. %s</string>
+  <string name="not_saved">The recording could not be saved. %s</string>
+  <string name="no_picture">The screen sent no picture, so nothing was recorded.</string>
+  <string name="why_ended">Android ended the recording, so Recoon saved it.</string>
+  <string name="why_full">The phone\u2019s storage was nearly full, so Recoon stopped and saved the recording.</string>
+  <string name="why_long">The video reached the largest size of its file format, so Recoon stopped and saved it.</string>
+  <string name="why_encoder">The phone\u2019s video encoder stopped, so Recoon saved the recording up to there.</string>
+  <string name="less_pixels">Your screen has %1$d \u00d7 %2$d pixels. This phone can\u2019t encode that many, so the video is smaller.</string>
+  <string name="no_phone_sound">This phone did not let Recoon record its sound.</string>
+  <string name="no_microphone">The microphone could not be opened.</string>
+</resources>

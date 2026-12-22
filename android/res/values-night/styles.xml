@@ -1,0 +1,4 @@
+<resources>
+  <style name="Base" parent="@android:style/Theme.Material.NoActionBar"/>
+  <bool name="light">false</bool>
+</resources>

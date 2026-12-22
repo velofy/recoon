@@ -1,0 +1,14 @@
+<resources>
+  <color name="record">#FF3B30</color>
+  <color name="ground">#FFFFFF</color>
+  <color name="card">#F2F2F4</color>
+  <color name="well">#E1E2E6</color>
+  <color name="raised">#FFFFFF</color>
+  <color name="line">#1F000000</color>
+  <color name="ink">#16171B</color>
+  <color name="soft">#5C5F68</color>
+  <color name="notice">#FFF4D6</color>
+  <color name="wrong">#C4221A</color>
+  <color name="on">#2DB04F</color>
+  <color name="off">#B4B7BF</color>
+</resources>
