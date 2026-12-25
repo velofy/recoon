@@ -1,10 +1,29 @@
-# Recoon
+<h1 align="center">Recoon</h1>
 
-Records your screen at full resolution, with your webcam in a small rectangle that you can drag
-anywhere. For Mac, Windows and Android. Videos stay on your own machine, in a `Recoon` folder inside
-Movies or Videos. No account, and no network code.
+<p align="center"><strong>Your screen at full resolution, with your webcam in a small rectangle.</strong></p>
 
-Download it at [recoon.velofy.co](https://recoon.velofy.co/).
+<p align="center">
+  <a href="https://github.com/velofy/recoon/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/velofy/recoon?color=FF3B30&label=release"></a>
+  <img alt="Runs on Mac, Windows and Android" src="https://img.shields.io/badge/runs_on-Mac,_Windows_and_Android-18181A">
+  <a href="#how-it-is-built"><img alt="Engine proved with Rattle" src="https://img.shields.io/badge/engine-proved_with_Rattle-18181A"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-18181A"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/velofy/recoon/releases/latest/download/Recoon-mac.dmg"><strong>Mac</strong></a> ·
+  <a href="https://github.com/velofy/recoon/releases/latest/download/Recoon-windows-x64.exe"><strong>Windows</strong></a> ·
+  <a href="https://github.com/velofy/recoon/releases/latest/download/Recoon-android.apk"><strong>Android</strong></a> ·
+  <a href="https://recoon.velofy.co/">Website</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#how-it-is-built">How it is built</a>
+</p>
+
+Recoon records your screen, with your webcam in a small rectangle that you can drag anywhere. Videos
+stay on your own machine, in a `Recoon` folder inside Movies or Videos. No account, and no network code.
+
+<p align="center">
+  <img alt="Recoon on a Mac: choose the screen, the camera and its size, the microphone, the computer's sound and the frame rate, then press Record" src="https://raw.githubusercontent.com/velofy/recoon/gh-pages/assets/window-mac.webp" width="380">
+</p>
 
 - The whole display at its native pixels, at 60 or 30 frames a second, as an MP4 (H.264, or HEVC on
   displays larger than 4K)
@@ -60,4 +79,6 @@ tools/package-android.sh    # dist/Recoon-android.apk, with the Android SDK and 
 tools/rattle.sh prove       # the proof, in a container
 ```
 
-MIT.
+## License
+
+[MIT](LICENSE). Made by [Velofy](https://velofy.co/). Co-founder: [Anish Kr Singh](https://anishfyi.com/).
